@@ -32,18 +32,28 @@ const _units = <String, ({String cat, double f})>{
   'pint': (cat: 'v', f: 473.176), 'pt': (cat: 'v', f: 473.176),
   'quart': (cat: 'v', f: 946.353), 'qt': (cat: 'v', f: 946.353),
   'gallon': (cat: 'v', f: 3785.41), 'gal': (cat: 'v', f: 3785.41),
-  // count (each) — non-standard count words all treat as 1 each
+  // generic count — these are genuinely interchangeable
   'each': (cat: 'c', f: 1), 'ea': (cat: 'c', f: 1), 'ct': (cat: 'c', f: 1),
   'piece': (cat: 'c', f: 1), 'pc': (cat: 'c', f: 1), 'pcs': (cat: 'c', f: 1),
   'dozen': (cat: 'c', f: 12), 'doz': (cat: 'c', f: 12),
   'pair': (cat: 'c', f: 2),
-  'clove': (cat: 'c', f: 1), 'can': (cat: 'c', f: 1), 'jar': (cat: 'c', f: 1),
-  'bunch': (cat: 'c', f: 1), 'stalk': (cat: 'c', f: 1),
-  'sprig': (cat: 'c', f: 1), 'leaf': (cat: 'c', f: 1),
-  'slice': (cat: 'c', f: 1), 'head': (cat: 'c', f: 1),
-  'stick': (cat: 'c', f: 1),
-  'sheet': (cat: 'c', f: 1), 'packet': (cat: 'c', f: 1),
-  'pack': (cat: 'c', f: 1), 'bottle': (cat: 'c', f: 1),
+  // Descriptor counts each get their OWN category. A clove is not a head and a
+  // slice is not a pack — letting them interconvert 1:1 produced confidently
+  // wrong costs (3 slices of bacon priced as 3 whole packs).
+  'clove': (cat: 'u:clove', f: 1),
+  'can': (cat: 'u:can', f: 1),
+  'jar': (cat: 'u:jar', f: 1),
+  'bunch': (cat: 'u:bunch', f: 1),
+  'stalk': (cat: 'u:stalk', f: 1),
+  'sprig': (cat: 'u:sprig', f: 1),
+  'leaf': (cat: 'u:leaf', f: 1),
+  'slice': (cat: 'u:slice', f: 1),
+  'head': (cat: 'u:head', f: 1),
+  'stick': (cat: 'u:stick', f: 1),
+  'sheet': (cat: 'u:sheet', f: 1),
+  'packet': (cat: 'u:pack', f: 1),
+  'pack': (cat: 'u:pack', f: 1),
+  'bottle': (cat: 'u:bottle', f: 1),
 };
 
 const _connectors = {
@@ -52,7 +62,15 @@ const _connectors = {
 };
 
 String _singular(String w) {
-  if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) {
+  if (w.length > 3 && w.endsWith('ies')) {
+    return '${w.substring(0, w.length - 3)}y'; // berries -> berry
+  }
+  if (w.length > 4 && (w.endsWith('oes') || w.endsWith('ches') ||
+      w.endsWith('shes') || w.endsWith('xes') || w.endsWith('sses'))) {
+    return w.substring(0, w.length - 2); // tomatoes -> tomato, glasses -> glass
+  }
+  // length > 2 so "lbs"/"kgs"/"ozs" singularise to real units
+  if (w.length > 2 && w.endsWith('s') && !w.endsWith('ss')) {
     return w.substring(0, w.length - 1);
   }
   return w;
@@ -71,7 +89,7 @@ double? _fracVal(String tokRaw) {
   if (tok.isEmpty) return null;
   double total = 0;
   bool any = false;
-  final um = RegExp(r'([¼-⅟⅐-⅚])$').firstMatch(tok);
+  final um = RegExp(r'([¼½¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚⅐⅑⅒])$').firstMatch(tok);
   if (um != null) {
     total += _uni[um.group(1)] ?? 0;
     any = true;
@@ -81,11 +99,14 @@ double? _fracVal(String tokRaw) {
     final mm = RegExp(r'^(\d+)\s+(\d+)\s*/\s*(\d+)$').firstMatch(tok);
     final fm = RegExp(r'^(\d+)\s*/\s*(\d+)$').firstMatch(tok);
     if (mm != null) {
-      total += double.parse(mm.group(1)!) +
-          double.parse(mm.group(2)!) / double.parse(mm.group(3)!);
+      final den = double.parse(mm.group(3)!);
+      if (den == 0) return null;
+      total += double.parse(mm.group(1)!) + double.parse(mm.group(2)!) / den;
       any = true;
     } else if (fm != null) {
-      total += double.parse(fm.group(1)!) / double.parse(fm.group(2)!);
+      final den = double.parse(fm.group(2)!);
+      if (den == 0) return null;
+      total += double.parse(fm.group(1)!) / den;
       any = true;
     } else {
       final d = double.tryParse(tok);
@@ -95,7 +116,8 @@ double? _fracVal(String tokRaw) {
       }
     }
   }
-  return any ? total : null;
+  if (!any || !total.isFinite) return null;
+  return total;
 }
 
 /// Parse the leading amount + unit from an ingredient line. Handles ranges
@@ -104,7 +126,7 @@ double? _fracVal(String tokRaw) {
 (double?, String) parseAmountUnit(String raw) {
   final s = raw.replaceFirst(RegExp(r'^[\s•\-\*]+'), '');
   final m = RegExp(
-          r'^((?:\d+\s+\d+\s*/\s*\d+)|(?:\d+\s*/\s*\d+)|(?:\d+(?:\.\d+)?)|(?:[¼-⅟⅐-⅚]))\s*([¼-⅟⅐-⅚])?')
+          r'^((?:\d+\s+\d+\s*/\s*\d+)|(?:\d+\s*/\s*\d+)|(?:\d+(?:\.\d+)?)|(?:[¼½¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚⅐⅑⅒]))\s*([¼½¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚⅐⅑⅒])?')
       .firstMatch(s);
   if (m == null) return (null, '');
   var amt = _fracVal('${m.group(1)}${m.group(2) ?? ''}');
@@ -112,7 +134,7 @@ double? _fracVal(String tokRaw) {
   var rest = s.substring(m.end).trimLeft();
   // range: "2-3" -> average
   final rng =
-      RegExp(r'^[-–]\s*((?:\d+(?:\.\d+)?)|[¼-⅟⅐-⅚])').firstMatch(rest);
+      RegExp(r'^[-–]\s*((?:\d+(?:\.\d+)?)|[¼½¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚⅐⅑⅒])').firstMatch(rest);
   if (rng != null) {
     final hi = _fracVal(rng.group(1)!);
     if (hi != null) amt = (amt + hi) / 2;
@@ -155,9 +177,9 @@ String ingredientName(String raw) {
   final tokens = s.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
   var i = 0;
   bool drop(String t) {
-    final l = t.toLowerCase().replaceAll(RegExp(r'[^a-z0-9/.¼-⅚]'), '');
+    final l = t.toLowerCase().replaceAll(RegExp(r'[^a-z0-9/.¼½¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚⅐⅑⅒]'), '');
     if (l.isEmpty) return true;
-    if (RegExp(r'^[\d/.¼-⅚]+$').hasMatch(l)) return true; // pure number/fraction
+    if (RegExp(r'^[\d/.¼½¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚⅐⅑⅒]+$').hasMatch(l)) return true; // pure number/fraction
     if (_units.containsKey(l) || _units.containsKey(_singular(l))) return true;
     if (_connectors.contains(l)) return true;
     return false;

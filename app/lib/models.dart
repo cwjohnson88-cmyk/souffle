@@ -8,7 +8,7 @@ class Ingredient {
   Map<String, dynamic> toJson() =>
       {'t': text, if (allergens.isNotEmpty) 'a': allergens};
   factory Ingredient.fromJson(Map j) => Ingredient(
-      j['t'] as String? ?? '', (j['a'] as List?)?.cast<String>() ?? const []);
+      j['t'] as String? ?? '', (j['a'] as List?)?.cast<String>().toList() ?? const []);
 }
 
 class IngredientGroup {
@@ -126,11 +126,11 @@ class Recipe {
         method: ((j['method'] as List?) ?? const [])
             .map((e) => MethodStep.fromJson(e as Map))
             .toList(),
-        tools: (j['tools'] as List?)?.cast<String>() ?? [],
+        tools: (j['tools'] as List?)?.cast<String>().toList() ?? [],
         notes: j['notes'] as String? ?? '',
-        photos: (j['photos'] as List?)?.cast<String>() ?? [],
-        menuPhotos: (j['menuPhotos'] as List?)?.cast<String>() ?? [],
-        tags: (j['tags'] as List?)?.cast<String>() ?? [],
+        photos: (j['photos'] as List?)?.cast<String>().toList() ?? [],
+        menuPhotos: (j['menuPhotos'] as List?)?.cast<String>().toList() ?? [],
+        tags: (j['tags'] as List?)?.cast<String>().toList() ?? [],
         nutrition: (j['nutrition'] as Map?)
                 ?.map((k, v) => MapEntry(k as String, v as num)) ??
             {},
@@ -479,9 +479,9 @@ class Person {
   factory Person.fromJson(Map j) => Person(
         id: j['id'] as String,
         name: j['name'] as String? ?? '',
-        diets: (j['diets'] as List?)?.cast<String>() ?? [],
+        diets: (j['diets'] as List?)?.cast<String>().toList() ?? [],
         spice: (j['spice'] as num?)?.toInt() ?? 5,
-        dislikes: (j['dislikes'] as List?)?.cast<String>() ?? [],
+        dislikes: (j['dislikes'] as List?)?.cast<String>().toList() ?? [],
         color: (j['color'] as num?)?.toInt() ?? 0,
       );
   String get initial => name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
@@ -551,9 +551,9 @@ class Client {
         phone: j['phone'] as String? ?? '',
         email: j['email'] as String? ?? '',
         kind: j['kind'] as String? ?? 'Private chef',
-        diets: (j['diets'] as List?)?.cast<String>() ?? [],
-        allergies: (j['allergies'] as List?)?.cast<String>() ?? [],
-        dislikes: (j['dislikes'] as List?)?.cast<String>() ?? [],
+        diets: (j['diets'] as List?)?.cast<String>().toList() ?? [],
+        allergies: (j['allergies'] as List?)?.cast<String>().toList() ?? [],
+        dislikes: (j['dislikes'] as List?)?.cast<String>().toList() ?? [],
         spice: (j['spice'] as num?)?.toInt() ?? 5,
         preferences: j['preferences'] as String? ?? '',
         address: j['address'] as String? ?? '',
@@ -639,7 +639,7 @@ class Collection {
   factory Collection.fromJson(Map j) => Collection(
         id: j['id'] as String,
         name: j['name'] as String? ?? '',
-        recipeIds: (j['recipeIds'] as List?)?.cast<String>() ?? [],
+        recipeIds: (j['recipeIds'] as List?)?.cast<String>().toList() ?? [],
       );
 }
 

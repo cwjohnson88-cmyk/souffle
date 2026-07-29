@@ -18,7 +18,7 @@ String scaleIngredient(String line, double factor) {
   final s = line.trimLeft();
   final lead = s.length - line.trimLeft().length; // usually 0
   // range: N-M or N–M (optionally with fractions/unicode on each side)
-  final range = RegExp(r'^([\d.¼-⅞ ]+?)\s*[-–]\s*([\d.¼-⅞ ]+?)(\s|$)')
+  final range = RegExp(r'^([\d.¼½¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚⅐⅑⅒ ]+?)\s*[-–]\s*([\d.¼½¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚⅐⅑⅒ ]+?)(\s|$)')
       .firstMatch(s);
   if (range != null) {
     final a = _parse(range.group(1)!.trim());
@@ -43,7 +43,7 @@ String scaleIngredient(String line, double factor) {
         double.parse(mixed.group(2)!) / double.parse(mixed.group(3)!);
     return (v, mixed.end);
   }
-  final mixedUni = RegExp(r'^(\d+)\s*([¼-⅞])').firstMatch(s);
+  final mixedUni = RegExp(r'^(\d+)\s*([¼½¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚⅐⅑⅒])').firstMatch(s);
   if (mixedUni != null && _uni.containsKey(mixedUni.group(2))) {
     return (double.parse(mixedUni.group(1)!) + _uni[mixedUni.group(2)]!,
         mixedUni.end);

@@ -83,7 +83,7 @@ class MoreScreen extends StatelessWidget {
                 () => _run(context, exportPdf, 'Building your cookbook…')),
             _tile(context, Icons.backup_outlined, 'Back up (JSON)',
                 'Save or move all your data',
-                () => _run(context, exportJson, 'Preparing backup…')),
+                () => _run(context, exportJson, 'Preparing backup…', needsRecipes: false)),
             _tile(context, Icons.restore, 'Restore from backup',
                 'Import a .json backup (merges in)',
                 () => _restore(context)),
@@ -195,33 +195,51 @@ class MoreScreen extends StatelessWidget {
     try {
       final r = await restoreFromBackup();
       if (r == null) return; // cancelled
-      messenger.showSnackBar(SnackBar(
-          content: Text(
-              'Restored ${r.recipes} ${r.recipes == 1 ? "recipe" : "recipes"}'
-              '${r.products > 0 ? " and ${r.products} products" : ""}')));
+      if (r.isEmpty) {
+        messenger.showSnackBar(
+            const SnackBar(content: Text('That backup was empty')));
+        return;
+      }
+      // "12 recipes, 3 clients and 2 events"
+      final parts = r.entries.map((e) => '${e.value} ${e.key}').toList();
+      final summary = parts.length == 1
+          ? parts.first
+          : '${parts.sublist(0, parts.length - 1).join(', ')} and ${parts.last}';
+      messenger.showSnackBar(SnackBar(content: Text('Restored $summary')));
     } catch (e) {
-      messenger.showSnackBar(
-          const SnackBar(content: Text('That didn\'t look like a Tastebook backup')));
+      messenger.showSnackBar(const SnackBar(
+          content: Text("That didn't look like a Tastebook backup")));
     }
   }
 
-  /// Run an export, guarding the empty case and surfacing errors.
+  /// Run an export, guarding the empty case and surfacing both success and
+  /// failure — on desktop we can name the exact file we wrote.
   Future<void> _run(
-      BuildContext context, Future<void> Function() job, String busy) async {
-    if (store.recipes.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      BuildContext context, Future<String?> Function() job, String busy,
+      {bool needsRecipes = true}) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (needsRecipes && store.recipes.isEmpty) {
+      messenger.showSnackBar(
           const SnackBar(content: Text('Add a recipe first')));
       return;
     }
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(busy)));
+    messenger.showSnackBar(SnackBar(content: Text(busy)));
     try {
-      await job();
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Export failed: $e')));
+      final path = await job();
+      messenger.hideCurrentSnackBar();
+      if (path != null) {
+        messenger.showSnackBar(SnackBar(
+          content: Text('Saved to $path'),
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(
+            label: 'Open folder',
+            onPressed: () => revealInFolder(path),
+          ),
+        ));
       }
+    } catch (e) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(content: Text('Export failed: $e')));
     }
   }
 }

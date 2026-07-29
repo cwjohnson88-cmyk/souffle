@@ -159,7 +159,19 @@ class CostingScreen extends StatelessWidget {
       );
 
   Widget _applyBar(BuildContext context, RecipeCost rc, double per) {
-    final canApply = rc.costed > 0;
+    // Without a serving count we can't derive a per-serving figure — applying
+    // the whole-recipe total as "per serving" would silently inflate every
+    // event's food cost and margin that uses this dish.
+    final knowsYield = recipe.serves != null && recipe.serves! > 0;
+    final canApply = rc.costed > 0 && knowsYield;
+    final String hint;
+    if (rc.costed == 0) {
+      hint = 'Add prices to your ingredients first';
+    } else if (!knowsYield) {
+      hint = 'Set how many this recipe serves to get a per-serving cost';
+    } else {
+      hint = 'Sets food cost to ${money(per, cents: true)}/serving';
+    }
     return Container(
       padding: EdgeInsets.fromLTRB(
           16, 10, 16, 10 + MediaQuery.of(context).padding.bottom),
@@ -168,32 +180,50 @@ class CostingScreen extends StatelessWidget {
           border: Border(top: BorderSide(color: Brand.rule))),
       child: Row(children: [
         Expanded(
-          child: Text(
-            canApply
-                ? 'Sets food cost to ${_money(per)}/serving'
-                : 'Add prices to your ingredients first',
-            style: TextStyle(color: Brand.muted, fontSize: 12.5),
+          child: Text(hint,
+              style: TextStyle(
+                  color: (!knowsYield && rc.costed > 0)
+                      ? Brand.chili
+                      : Brand.muted,
+                  fontSize: 12.5)),
+        ),
+        if (!knowsYield && rc.costed > 0)
+          TextButton(
+            onPressed: () => _askServes(context),
+            child: Text('Set servings',
+                style: TextStyle(color: Brand.leaf)),
+          )
+        else
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: Brand.leaf,
+                minimumSize: const Size(0, 46),
+                padding: const EdgeInsets.symmetric(horizontal: 20)),
+            onPressed: canApply
+                ? () {
+                    recipe.costPerServing = per;
+                    store.saveRecipe(recipe);
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(
+                            'Food cost set to ${money(per, cents: true)}/serving')));
+                    Navigator.pop(context);
+                  }
+                : null,
+            child: const Text('Apply'),
           ),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-              backgroundColor: Brand.leaf,
-              minimumSize: const Size(0, 46),
-              padding: const EdgeInsets.symmetric(horizontal: 20)),
-          onPressed: canApply
-              ? () {
-                  recipe.costPerServing = per;
-                  store.saveRecipe(recipe);
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content:
-                          Text('Food cost set to ${_money(per)}/serving')));
-                  Navigator.pop(context);
-                }
-              : null,
-          child: const Text('Apply'),
-        ),
       ]),
     );
+  }
+
+  /// Capture the recipe's yield inline so the per-serving cost can be derived.
+  Future<void> _askServes(BuildContext context) async {
+    final n = await showDialog<int>(
+      context: context,
+      builder: (ctx) => _ServesDialog(initial: recipe.serves),
+    );
+    if (n == null) return;
+    recipe.serves = n;
+    store.saveRecipe(recipe);
   }
 
   Widget _noBook(BuildContext context) => Center(

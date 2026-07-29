@@ -57,113 +57,138 @@ class Store extends ChangeNotifier {
   int bizCoversPerMonth = 0; // guests/covers served per month
   double bizTargetProfitPct = 15; // desired net profit %
 
-  Future<void> load() async {
-    _p = await SharedPreferences.getInstance();
-    final rj = _p.getString(_kRecipes);
-    if (rj != null) {
-      for (final e in jsonDecode(rj) as List) {
-        recipes.add(Recipe.fromJson(e as Map));
+  /// Sections that failed to load (corrupt data). Surfaced in Settings so the
+  /// user knows something was skipped instead of silently losing it.
+  final List<String> loadErrors = [];
+
+  /// Run one load section in isolation: a corrupt blob can never take down the
+  /// app or stop later sections from loading. Without this a single bad record
+  /// meant `runApp` was never reached — a blank window with no way back.
+  void _section(String label, void Function() body) {
+    try {
+      body();
+    } catch (e) {
+      loadErrors.add(label);
+      debugPrint('Tastebook: could not load $label — $e');
+    }
+  }
+
+  /// Decode a list blob, skipping individual malformed records rather than
+  /// throwing away the whole section.
+  void _eachRecord(String? raw, void Function(Map) add) {
+    if (raw == null) return;
+    for (final e in jsonDecode(raw) as List) {
+      try {
+        add(e as Map);
+      } catch (_) {
+        // skip just this record
       }
     }
+  }
+
+  Future<void> load() async {
+    _p = await SharedPreferences.getInstance();
+    _section('recipes',
+        () => _eachRecord(_p.getString(_kRecipes), (m) => recipes.add(Recipe.fromJson(m))));
     favorites.addAll((_p.getStringList(_kFav) ?? const []));
     makeNext.addAll((_p.getStringList(_kNext) ?? const []));
     bookmark = _p.getString(_kBookmark);
-    final n = _p.getString(_kNotes);
-    if (n != null) {
-      (jsonDecode(n) as Map).forEach((k, v) => notes[k as String] = v as String);
-    }
+    _section('notes', () {
+      final n = _p.getString(_kNotes);
+      if (n != null) {
+        (jsonDecode(n) as Map)
+            .forEach((k, v) => notes[k as String] = v as String);
+      }
+    });
+    _section('meal plan', _loadPlan);
+    _section('shopping list', _loadShopping);
+    _section('kitchen kit',
+        () => _eachRecord(_p.getString(_kProducts), (m) => products.add(Product.fromJson(m))));
+    _section('recipe books',
+        () => _eachRecord(_p.getString(_kCollections), (m) => collections.add(Collection.fromJson(m))));
+    _section('household',
+        () => _eachRecord(_p.getString(_kPeople), (m) => people.add(Person.fromJson(m))));
+    _section('meal attendees', _loadAttendees);
+    _section('events',
+        () => _eachRecord(_p.getString(_kEvents), (m) => events.add(CateringEvent.fromJson(m))));
+    _section('menus',
+        () => _eachRecord(_p.getString(_kMenus), (m) => menus.add(Menu.fromJson(m))));
+    _section('price book',
+        () => _eachRecord(_p.getString(_kPrices), (m) => priceBook.add(PriceItem.fromJson(m))));
+    _section('business settings', _loadBusiness);
+    _section('clients',
+        () => _eachRecord(_p.getString(_kClients), (m) => clients.add(Client.fromJson(m))));
+    textScale = _p.getDouble(_kTextScale) ?? 1.0;
+    themeMode = _p.getInt(_kThemeMode) ?? 1;
+    _section('photos', _loadPhotos);
+  }
+
+  void _loadPlan() {
     final plan = _p.getString(_kPlan);
     if (plan != null) {
       (jsonDecode(plan) as Map).forEach((k, v) {
         final slots = <String, List<String>>{};
         if (v is List) {
           // legacy flat list -> put everything under Dinner
-          slots['Dinner'] = v.cast<String>();
+          slots['Dinner'] = v.cast<String>().toList();
         } else if (v is Map) {
           v.forEach((slot, ids) =>
-              slots[slot as String] = (ids as List).cast<String>());
+              slots[slot as String] = (ids as List).cast<String>().toList());
         }
         mealPlan[k as String] = slots;
       });
     }
+  }
+
+  void _loadShopping() {
     final shop = _p.getString(_kShop);
-    if (shop != null) {
-      for (final e in jsonDecode(shop) as List) {
+    if (shop == null) return;
+    for (final e in jsonDecode(shop) as List) {
+      try {
         shopping.add(ShoppingItem(e['t'] as String, e['c'] as bool,
             from: e['from'] as String?));
+      } catch (_) {
+        // skip a malformed line
       }
     }
-    final pj = _p.getString(_kProducts);
-    if (pj != null) {
-      for (final e in jsonDecode(pj) as List) {
-        products.add(Product.fromJson(e as Map));
-      }
-    }
-    final cj = _p.getString(_kCollections);
-    if (cj != null) {
-      for (final e in jsonDecode(cj) as List) {
-        collections.add(Collection.fromJson(e as Map));
-      }
-    }
-    final peo = _p.getString(_kPeople);
-    if (peo != null) {
-      for (final e in jsonDecode(peo) as List) {
-        people.add(Person.fromJson(e as Map));
-      }
-    }
+  }
+
+  void _loadAttendees() {
     final att = _p.getString(_kAttendees);
-    if (att != null) {
-      (jsonDecode(att) as Map).forEach((k, v) {
-        final slots = <String, List<String>>{};
-        (v as Map).forEach(
-            (slot, ids) => slots[slot as String] = (ids as List).cast<String>());
-        mealAttendees[k as String] = slots;
-      });
-    }
-    final ev = _p.getString(_kEvents);
-    if (ev != null) {
-      for (final e in jsonDecode(ev) as List) {
-        events.add(CateringEvent.fromJson(e as Map));
-      }
-    }
-    final mn = _p.getString(_kMenus);
-    if (mn != null) {
-      for (final e in jsonDecode(mn) as List) {
-        menus.add(Menu.fromJson(e as Map));
-      }
-    }
-    final pb = _p.getString(_kPrices);
-    if (pb != null) {
-      for (final e in jsonDecode(pb) as List) {
-        priceBook.add(PriceItem.fromJson(e as Map));
-      }
-    }
+    if (att == null) return;
+    (jsonDecode(att) as Map).forEach((k, v) {
+      final slots = <String, List<String>>{};
+      (v as Map).forEach((slot, ids) =>
+          slots[slot as String] = (ids as List).cast<String>().toList());
+      mealAttendees[k as String] = slots;
+    });
+  }
+
+  void _loadBusiness() {
     final biz = _p.getString(_kBusiness);
-    if (biz != null) {
-      final b = jsonDecode(biz) as Map;
-      bizMonthlyRevenue = (b['revenue'] as num?)?.toDouble() ?? 0;
-      bizCoversPerMonth = (b['covers'] as num?)?.toInt() ?? 0;
-      bizTargetProfitPct = (b['targetProfit'] as num?)?.toDouble() ?? 15;
-      for (final e in (b['overhead'] as List? ?? const [])) {
+    if (biz == null) return;
+    final b = jsonDecode(biz) as Map;
+    bizMonthlyRevenue = (b['revenue'] as num?)?.toDouble() ?? 0;
+    bizCoversPerMonth = (b['covers'] as num?)?.toInt() ?? 0;
+    bizTargetProfitPct = (b['targetProfit'] as num?)?.toDouble() ?? 15;
+    for (final e in (b['overhead'] as List? ?? const [])) {
+      try {
         overhead.add(OverheadItem.fromJson(e as Map));
+      } catch (_) {
+        // skip a malformed cost
       }
     }
-    final cl = _p.getString(_kClients);
-    if (cl != null) {
-      for (final e in jsonDecode(cl) as List) {
-        clients.add(Client.fromJson(e as Map));
-      }
-    }
-    textScale = _p.getDouble(_kTextScale) ?? 1.0;
-    themeMode = _p.getInt(_kThemeMode) ?? 1;
+  }
+
+  void _loadPhotos() {
     final photos = _p.getString(_kPhotos);
-    if (photos != null) {
-      (jsonDecode(photos) as Map).forEach((k, v) {
-        // keep only paths that still exist on disk
-        final live = (v as List).cast<String>().where((p) => File(p).existsSync()).toList();
-        if (live.isNotEmpty) userPhotos[k as String] = live;
-      });
-    }
+    if (photos == null) return;
+    (jsonDecode(photos) as Map).forEach((k, v) {
+      // keep only paths that still exist on disk
+      final live =
+          (v as List).cast<String>().where((p) => File(p).existsSync()).toList();
+      if (live.isNotEmpty) userPhotos[k as String] = live;
+    });
   }
 
   // ---- recipes (the user's cookbook) ----
@@ -410,6 +435,139 @@ class Store extends ChangeNotifier {
   }
 
   void _saveAttendees() => _p.setString(_kAttendees, jsonEncode(mealAttendees));
+
+  // ---- whole-app backup / restore ----
+
+  /// Everything the user has created, as one JSON-able map. This is the
+  /// contract for a real backup: a caterer moving to a new phone must not lose
+  /// their clients, booked events, menus, prices or overhead.
+  Map<String, dynamic> exportAll() => {
+        'recipes': recipes.map((e) => e.toJson()).toList(),
+        'products': products.map((e) => e.toJson()).toList(),
+        'collections': collections.map((e) => e.toJson()).toList(),
+        'people': people.map((e) => e.toJson()).toList(),
+        'events': events.map((e) => e.toJson()).toList(),
+        'menus': menus.map((e) => e.toJson()).toList(),
+        'priceBook': priceBook.map((e) => e.toJson()).toList(),
+        'clients': clients.map((e) => e.toJson()).toList(),
+        'overhead': overhead.map((e) => e.toJson()).toList(),
+        'business': {
+          'revenue': bizMonthlyRevenue,
+          'covers': bizCoversPerMonth,
+          'targetProfit': bizTargetProfitPct,
+        },
+        'favorites': favorites.toList(),
+        'makeNext': makeNext.toList(),
+        'notes': notes,
+        if (bookmark != null) 'bookmark': bookmark,
+        'mealPlan': mealPlan,
+        'mealAttendees': mealAttendees,
+        'shopping': shopping
+            .map((e) => {'t': e.text, 'c': e.checked, 'from': e.from})
+            .toList(),
+      };
+
+  /// Merge a backup back in: same-id records are replaced, new ones added.
+  /// Everything is applied in memory first, then persisted once — so a
+  /// malformed record can't leave a half-written store, and importing 300
+  /// recipes doesn't re-encode the list 300 times.
+  Map<String, int> importAll(Map data) {
+    final counts = <String, int>{};
+
+    void mergeById<T>(String key, List<T> target, T Function(Map) parse,
+        String Function(T) idOf, String label) {
+      var n = 0;
+      for (final e in (data[key] as List? ?? const [])) {
+        try {
+          final item = parse(e as Map);
+          final i = target.indexWhere((x) => idOf(x) == idOf(item));
+          if (i >= 0) {
+            target[i] = item;
+          } else {
+            target.add(item);
+          }
+          n++;
+        } catch (_) {
+          // skip a malformed record rather than abandoning the import
+        }
+      }
+      if (n > 0) counts[label] = n;
+    }
+
+    mergeById(
+        'recipes', recipes, Recipe.fromJson, (r) => r.id, 'recipes');
+    mergeById(
+        'products', products, Product.fromJson, (p) => p.id, 'products');
+    mergeById('collections', collections, Collection.fromJson, (c) => c.id,
+        'recipe books');
+    mergeById('people', people, Person.fromJson, (p) => p.id, 'household');
+    mergeById(
+        'events', events, CateringEvent.fromJson, (e) => e.id, 'events');
+    mergeById('menus', menus, Menu.fromJson, (m) => m.id, 'menus');
+    mergeById('priceBook', priceBook, PriceItem.fromJson, (p) => p.id,
+        'price book');
+    mergeById('clients', clients, Client.fromJson, (c) => c.id, 'clients');
+    mergeById('overhead', overhead, OverheadItem.fromJson, (o) => o.id,
+        'overhead costs');
+
+    final biz = data['business'] as Map?;
+    if (biz != null) {
+      bizMonthlyRevenue =
+          (biz['revenue'] as num?)?.toDouble() ?? bizMonthlyRevenue;
+      bizCoversPerMonth =
+          (biz['covers'] as num?)?.toInt() ?? bizCoversPerMonth;
+      bizTargetProfitPct =
+          (biz['targetProfit'] as num?)?.toDouble() ?? bizTargetProfitPct;
+    }
+    favorites.addAll((data['favorites'] as List? ?? const []).cast<String>());
+    makeNext.addAll((data['makeNext'] as List? ?? const []).cast<String>());
+    (data['notes'] as Map? ?? const {})
+        .forEach((k, v) => notes[k as String] = v as String);
+    if (data['bookmark'] is String) bookmark = data['bookmark'] as String;
+    (data['mealPlan'] as Map? ?? const {}).forEach((k, v) {
+      final slots = <String, List<String>>{};
+      (v as Map).forEach((slot, ids) =>
+          slots[slot as String] = (ids as List).cast<String>().toList());
+      mealPlan[k as String] = slots;
+    });
+    (data['mealAttendees'] as Map? ?? const {}).forEach((k, v) {
+      final slots = <String, List<String>>{};
+      (v as Map).forEach((slot, ids) =>
+          slots[slot as String] = (ids as List).cast<String>().toList());
+      mealAttendees[k as String] = slots;
+    });
+    for (final e in (data['shopping'] as List? ?? const [])) {
+      try {
+        final item = ShoppingItem(e['t'] as String, e['c'] as bool,
+            from: e['from'] as String?);
+        if (!shopping.any((x) => x.text == item.text && x.from == item.from)) {
+          shopping.add(item);
+        }
+      } catch (_) {
+        // skip
+      }
+    }
+
+    // Persist everything once.
+    _saveRecipes();
+    _saveProducts();
+    _saveCollections();
+    _savePeople();
+    _saveEvents();
+    _saveMenus();
+    _savePrices();
+    _saveClients();
+    _saveBusiness();
+    _savePlan();
+    _saveAttendees();
+    _saveShop();
+    _p.setStringList(_kFav, favorites.toList());
+    _p.setStringList(_kNext, makeNext.toList());
+    _p.setString(_kNotes, jsonEncode(notes));
+    if (bookmark != null) _p.setString(_kBookmark, bookmark!);
+    notifyListeners();
+    return counts;
+  }
 
   /// How many meals in the next two weeks a person is down to eat.
   int upcomingMealCountFor(String personId) {

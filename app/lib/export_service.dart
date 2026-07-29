@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
+import 'image_pick.dart';
 import 'models.dart';
 import 'store.dart';
 
@@ -13,44 +14,85 @@ const PdfColor _gold = PdfColor.fromInt(0xFF9A7A1E);
 const PdfColor _ink = PdfColor.fromInt(0xFF1C1F1B);
 const PdfColor _muted = PdfColor.fromInt(0xFF71756C);
 
-/// Export the whole cookbook + kit as a JSON backup, then open the share sheet.
-/// This file re-imports cleanly (same shape [store] persists).
-Future<void> exportJson() async {
+/// Hand a finished file to the user.
+///
+/// Mobile opens the share sheet. Desktop opens a real Save dialog — the
+/// Windows share flyout has no "save to disk", so without this every export
+/// ended up stranded in %TEMP% with no way to reach it.
+///
+/// Returns the saved path on desktop, null on mobile (or if cancelled).
+/// Reveal a saved file in the OS file manager (desktop only, best-effort).
+Future<void> revealInFolder(String path) async {
+  try {
+    if (Platform.isWindows) {
+      await Process.run('explorer.exe', ['/select,', path]);
+    } else if (Platform.isMacOS) {
+      await Process.run('open', ['-R', path]);
+    } else if (Platform.isLinux) {
+      await Process.run('xdg-open', [File(path).parent.path]);
+    }
+  } catch (_) {
+    // best effort — the snackbar already told them the full path
+  }
+}
+
+/// A filename-safe slug so two invoices never overwrite each other.
+String _slug(String s) {
+  final t = s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+      .replaceAll(RegExp(r'^_+|_+$'), '');
+  return t.isEmpty ? 'tastebook' : (t.length > 40 ? t.substring(0, 40) : t);
+}
+
+Future<String?> _deliver(File f, String subject, String fileName) async {
+  if (isDesktop) {
+    final dest = await FilePicker.platform.saveFile(
+      dialogTitle: 'Save $subject',
+      fileName: fileName,
+    );
+    if (dest == null) return null; // cancelled
+    await f.copy(dest);
+    return dest;
+  }
+  await Share.shareXFiles([XFile(f.path)], subject: subject);
+  return null;
+}
+
+/// Export EVERYTHING the user has created as a JSON backup: recipes, kitchen
+/// kit, recipe books, household, catering events, menus, price book, clients,
+/// overhead & business settings, meal plan, shopping list, favourites, notes.
+///
+/// Returns the saved path on desktop, null on mobile.
+Future<String?> exportJson() async {
   final data = const JsonEncoder.withIndent('  ').convert({
     'app': 'Tastebook',
-    'version': 1,
+    'version': 2,
     'exported': DateTime.now().toIso8601String(),
-    'recipes': store.recipes.map((e) => e.toJson()).toList(),
-    'products': store.products.map((e) => e.toJson()).toList(),
+    ...store.exportAll(),
   });
   final dir = await getTemporaryDirectory();
   final f = File('${dir.path}/tastebook_backup.json');
   await f.writeAsString(data);
-  await Share.shareXFiles([XFile(f.path, mimeType: 'application/json')],
-      subject: 'Tastebook backup');
+  return _deliver(f, 'Tastebook backup', 'tastebook_backup.json');
 }
 
-/// Merge a previously-exported backup back in. Recipes/products with an id we
-/// already have are replaced; new ones are added. Returns (recipes, products)
-/// added-or-updated counts.
-({int recipes, int products}) importJson(String jsonStr) {
+/// Merge a previously-exported backup back in. Records with an id we already
+/// have are replaced; new ones are added. Returns per-section counts.
+/// Reads both v2 (everything) and v1 (recipes + products only) backups.
+Map<String, int> importJson(String jsonStr) {
   final data = jsonDecode(jsonStr) as Map;
-  var nr = 0, np = 0;
-  for (final e in (data['recipes'] as List? ?? const [])) {
-    store.saveRecipe(Recipe.fromJson(e as Map));
-    nr++;
+  if (data['recipes'] == null &&
+      data['events'] == null &&
+      data['clients'] == null &&
+      data['products'] == null) {
+    throw const FormatException('That file is not a Tastebook backup');
   }
-  for (final e in (data['products'] as List? ?? const [])) {
-    store.saveProduct(Product.fromJson(e as Map));
-    np++;
-  }
-  return (recipes: nr, products: np);
+  return store.importAll(data);
 }
 
-/// Let the user pick a previously-exported backup file and merge it in (move a
-/// cookbook to a new device). Returns the counts, or null if they cancelled.
-/// Throws on an unreadable/invalid file.
-Future<({int recipes, int products})?> restoreFromBackup() async {
+/// Let the user pick a previously-exported backup file and merge it in (move
+/// everything to a new device). Returns per-section counts, or null if they
+/// cancelled. Throws on an unreadable/invalid file.
+Future<Map<String, int>?> restoreFromBackup() async {
   final res = await FilePicker.platform.pickFiles(
     type: FileType.custom,
     allowedExtensions: ['json'],
@@ -70,7 +112,7 @@ Future<({int recipes, int products})?> restoreFromBackup() async {
 }
 
 /// Export the cookbook as a printable PDF and open the share sheet.
-Future<void> exportPdf() async {
+Future<String?> exportPdf() async {
   final doc = pw.Document(title: 'My Tastebook');
   final recipes = store.recipesByNewest;
 
@@ -218,8 +260,7 @@ Future<void> exportPdf() async {
   final dir = await getTemporaryDirectory();
   final f = File('${dir.path}/tastebook_cookbook.pdf');
   await f.writeAsBytes(await doc.save());
-  await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
-      subject: 'My Tastebook cookbook');
+  return _deliver(f, 'My Tastebook cookbook', 'tastebook_cookbook.pdf');
 }
 
 pw.Widget _pdfHeading(String text) => pw.Text(text,
@@ -253,7 +294,7 @@ String _pdfSafe(String s) {
 
 /// A client-facing proposal PDF for a catering event: the menu by course and
 /// the pricing.
-Future<void> exportEventProposal(CateringEvent e) async {
+Future<String?> exportEventProposal(CateringEvent e) async {
   final doc = pw.Document(title: e.name);
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
@@ -329,14 +370,13 @@ Future<void> exportEventProposal(CateringEvent e) async {
     ],
   ));
   final dir = await getTemporaryDirectory();
-  final f = File('${dir.path}/event_proposal.pdf');
+  final f = File('${dir.path}/${_slug(e.name)}_proposal.pdf');
   await f.writeAsBytes(await doc.save());
-  await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
-      subject: '${e.name} — proposal');
+  return _deliver(f, '${e.name} — proposal', '${_slug(e.name)}_proposal.pdf');
 }
 
 /// A client invoice PDF: the catering charge, payments received, balance due.
-Future<void> exportEventInvoice(CateringEvent e) async {
+Future<String?> exportEventInvoice(CateringEvent e) async {
   final doc = pw.Document(title: '${e.name} invoice');
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
@@ -384,10 +424,9 @@ Future<void> exportEventInvoice(CateringEvent e) async {
     ],
   ));
   final dir = await getTemporaryDirectory();
-  final f = File('${dir.path}/event_invoice.pdf');
+  final f = File('${dir.path}/${_slug(e.name)}_invoice.pdf');
   await f.writeAsBytes(await doc.save());
-  await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
-      subject: '${e.name} — invoice');
+  return _deliver(f, '${e.name} — invoice', '${_slug(e.name)}_invoice.pdf');
 }
 
 pw.Widget _invLine(String label, double value, {bool bold = false, PdfColor? color}) =>
@@ -412,7 +451,7 @@ pw.Widget _invLine(String label, double value, {bool bold = false, PdfColor? col
 /// A printable, customer-facing MENU PDF — sections with dish names,
 /// descriptions, and prices (or a prix-fixe per-head price). Works as a
 /// restaurant menu or a tasting-menu card.
-Future<void> exportMenu(Menu m) async {
+Future<String?> exportMenu(Menu m) async {
   final doc = pw.Document(title: m.name);
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a5,
@@ -468,8 +507,7 @@ Future<void> exportMenu(Menu m) async {
   final dir = await getTemporaryDirectory();
   final f = File('${dir.path}/menu.pdf');
   await f.writeAsBytes(await doc.save());
-  await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
-      subject: m.name.isEmpty ? 'Menu' : m.name);
+  return _deliver(f, m.name.isEmpty ? 'Menu' : m.name, '${_slug(m.name.isEmpty ? "menu" : m.name)}.pdf');
 }
 
 pw.Widget _menuLine(Recipe? r, double price) {
@@ -502,7 +540,7 @@ pw.Widget _menuLine(Recipe? r, double price) {
 
 /// A day-of RUN SHEET PDF: the timeline (tasks by phase), staff, and menu —
 /// what the team works off on the day.
-Future<void> exportEventRunSheet(CateringEvent e) async {
+Future<String?> exportEventRunSheet(CateringEvent e) async {
   final doc = pw.Document(title: '${e.name} run sheet');
   // group tasks by phase in order
   final byPhase = <String, List<EventTask>>{};
@@ -589,15 +627,14 @@ Future<void> exportEventRunSheet(CateringEvent e) async {
   ));
 
   final dir = await getTemporaryDirectory();
-  final f = File('${dir.path}/event_runsheet.pdf');
+  final f = File('${dir.path}/${_slug(e.name)}_runsheet.pdf');
   await f.writeAsBytes(await doc.save());
-  await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
-      subject: '${e.name} — run sheet');
+  return _deliver(f, '${e.name} — run sheet', '${_slug(e.name)}_run_sheet.pdf');
 }
 
 /// A kitchen shopping list PDF for a whole event, scaled to the guest count and
 /// grouped by aisle.
-Future<void> exportEventShopping(CateringEvent e) async {
+Future<String?> exportEventShopping(CateringEvent e) async {
   final aisles = store.eventShoppingByAisle(e);
   final doc = pw.Document(title: '${e.name} shopping');
   doc.addPage(pw.MultiPage(
@@ -636,8 +673,7 @@ Future<void> exportEventShopping(CateringEvent e) async {
     ],
   ));
   final dir = await getTemporaryDirectory();
-  final f = File('${dir.path}/event_shopping.pdf');
+  final f = File('${dir.path}/${_slug(e.name)}_shopping.pdf');
   await f.writeAsBytes(await doc.save());
-  await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
-      subject: '${e.name} — shopping list');
+  return _deliver(f, '${e.name} — shopping list', '${_slug(e.name)}_shopping.pdf');
 }
