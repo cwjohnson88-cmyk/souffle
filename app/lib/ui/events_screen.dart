@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../brand.dart';
 import '../export_service.dart';
+import '../format.dart';
 import '../models.dart';
 import '../store.dart';
 import 'bookings_screen.dart';
@@ -158,6 +159,7 @@ class EventDetailScreen extends StatelessWidget {
               _paymentsSection(context, e),
               _rentalsSection(context, e),
               _staffSection(context, e),
+              _allergyBanner(e),
               _dietarySection(context, e),
               _tasksSection(context, e),
               if (e.notes.isNotEmpty) ...[
@@ -189,7 +191,14 @@ class EventDetailScreen extends StatelessWidget {
           const Spacer(),
           if (e.payments.isEmpty && e.balanceDue > 0)
             TextButton(
-              onPressed: () {
+              onPressed: () async {
+                final yes = await confirmDestructive(context,
+                    title: 'Record a deposit payment?',
+                    message: 'This logs ${money(e.revenue / 2)} as ALREADY '
+                        'RECEIVED and it will appear as a payment on the '
+                        'invoice. Only do this once the client has paid.',
+                    confirmLabel: 'Record payment');
+                if (!yes) return;
                 e.payments.add(EventPayment(
                     label: 'Deposit (50%)', amount: e.revenue / 2));
                 store.saveEvent(e);
@@ -583,6 +592,43 @@ class EventDetailScreen extends StatelessWidget {
   }
 
   // ---- dietary headcounts ----
+  /// A linked client's allergies, front and centre. These used to live only on
+  /// the client profile — the kitchen never saw them.
+  Widget _allergyBanner(CateringEvent e) {
+    if (e.clientId.isEmpty) return const SizedBox.shrink();
+    final c = store.clientById(e.clientId);
+    if (c == null || c.allergies.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Brand.chili.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Brand.chili.withValues(alpha: 0.45)),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.warning_amber_rounded, color: Brand.chili, size: 20),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('ALLERGIES — ${c.name}',
+                style: TextStyle(
+                    color: Brand.chili,
+                    fontSize: 11,
+                    letterSpacing: 1,
+                    fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(c.allergies.join(' · '),
+                style: TextStyle(
+                    color: Brand.ink,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
   Widget _dietarySection(BuildContext context, CateringEvent e) {
     const diets = ['Vegetarian', 'Vegan', 'Gluten-free', 'Dairy-free', 'Nut-free'];
     final active = diets.where((d) => (e.dietaryCounts[d] ?? 0) > 0).toList();
@@ -809,6 +855,13 @@ class EventDetailScreen extends StatelessWidget {
               await _export(
                   context, () => exportEventShopping(e), 'Building list…');
             case 'delete':
+              final yes = await confirmDestructive(context,
+                  title: 'Delete this event?',
+                  message: "Everything on this event — menu, staff, rentals, "
+                      "payments and prep list — will be deleted. "
+                      "This can't be undone.",
+                  confirmLabel: 'Delete event');
+              if (!yes) return;
               store.deleteEvent(e.id);
               if (context.mounted) Navigator.of(context).pop();
           }
@@ -1576,6 +1629,12 @@ class _EventEditSheetState extends State<_EventEditSheet> {
           .showSnackBar(const SnackBar(content: Text('Name the event first')));
       return;
     }
+    final guests = int.tryParse(_guests.text.trim()) ?? 0;
+    if (guests < 1) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Enter how many guests (at least 1)')));
+      return;
+    }
     widget.event
       ..name = n
       ..client = _client.text.trim()
@@ -1583,7 +1642,7 @@ class _EventEditSheetState extends State<_EventEditSheet> {
       ..venue = _venue.text.trim()
       ..date = _date
       ..depositDue = _depositDue
-      ..guests = int.tryParse(_guests.text.trim()) ?? widget.event.guests
+      ..guests = guests
       ..pricePerHead = double.tryParse(_price.text.trim()) ?? 0
       ..notes = _notes.text.trim();
     store.saveEvent(widget.event);

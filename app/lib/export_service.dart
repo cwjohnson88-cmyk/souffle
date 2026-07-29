@@ -14,13 +14,6 @@ const PdfColor _gold = PdfColor.fromInt(0xFF9A7A1E);
 const PdfColor _ink = PdfColor.fromInt(0xFF1C1F1B);
 const PdfColor _muted = PdfColor.fromInt(0xFF71756C);
 
-/// Hand a finished file to the user.
-///
-/// Mobile opens the share sheet. Desktop opens a real Save dialog — the
-/// Windows share flyout has no "save to disk", so without this every export
-/// ended up stranded in %TEMP% with no way to reach it.
-///
-/// Returns the saved path on desktop, null on mobile (or if cancelled).
 /// Reveal a saved file in the OS file manager (desktop only, best-effort).
 Future<void> revealInFolder(String path) async {
   try {
@@ -43,6 +36,13 @@ String _slug(String s) {
   return t.isEmpty ? 'tastebook' : (t.length > 40 ? t.substring(0, 40) : t);
 }
 
+/// Hand a finished file to the user.
+///
+/// Mobile opens the share sheet. Desktop opens a real Save dialog — the
+/// Windows share flyout has no "save to disk", so without this every export
+/// ended up stranded in %TEMP% with no way to reach it.
+///
+/// Returns the saved path on desktop, null on mobile (or if cancelled).
 Future<String?> _deliver(File f, String subject, String fileName) async {
   if (isDesktop) {
     final dest = await FilePicker.platform.saveFile(
@@ -572,6 +572,33 @@ Future<String?> exportEventRunSheet(CateringEvent e) async {
 
       if (e.staff.isNotEmpty) ...[
         pw.SizedBox(height: 6),
+        if (e.clientId.isNotEmpty &&
+            (store.clientById(e.clientId)?.allergies.isNotEmpty ?? false)) ...[
+          pw.Container(
+            width: double.infinity,
+            padding: const pw.EdgeInsets.all(10),
+            decoration: pw.BoxDecoration(
+              border: pw.Border.all(color: PdfColors.red800, width: 1.5),
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text('ALLERGIES',
+                    style: pw.TextStyle(
+                        fontSize: 11,
+                        letterSpacing: 1,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.red800)),
+                pw.SizedBox(height: 4),
+                pw.Text(
+                    _pdfSafe(store.clientById(e.clientId)!.allergies.join('  -  ')),
+                    style: pw.TextStyle(
+                        fontSize: 14, fontWeight: pw.FontWeight.bold)),
+              ],
+            ),
+          ),
+          pw.SizedBox(height: 16),
+        ],
         _pdfHeading('STAFF'),
         pw.SizedBox(height: 2),
         for (final s in e.staff)

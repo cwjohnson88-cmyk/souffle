@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../brand.dart';
+import '../format.dart';
 import '../models.dart';
 import '../store.dart';
 import 'events_screen.dart';
@@ -704,7 +705,14 @@ class _ClientEditorState extends State<_ClientEditor> {
               Row(children: [
                 if (!widget.isNew)
                   TextButton.icon(
-                    onPressed: () {
+                    onPressed: () async {
+                      final yes = await confirmDestructive(context,
+                          title: 'Delete this client?',
+                          message:
+                              'Their contact details, dietary profile and '
+                              'preferences will be removed. Their bookings '
+                              'stay, but lose the profile link.');
+                      if (!yes || !context.mounted) return;
                       store.deleteClient(widget.client.id);
                       Navigator.pop(context);
                     },

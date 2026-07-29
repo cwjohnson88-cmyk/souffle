@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../ai_service.dart';
 import '../brand.dart';
+import '../format.dart';
+import '../image_pick.dart';
 import '../models.dart';
 import '../quantity.dart';
 import '../store.dart';
@@ -746,42 +748,55 @@ class _Photos extends StatelessWidget {
   List<String> get _list => menu ? r.menuPhotos : r.photos;
 
   Future<void> _add(BuildContext context) async {
-    final src = await showModalBottomSheet<ImageSource>(
-      context: context,
-      backgroundColor: Brand.paper,
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: Icon(Icons.photo_camera, color: Brand.leaf),
-            title: const Text('Take a photo'),
-            onTap: () => Navigator.pop(ctx, ImageSource.camera),
-          ),
-          ListTile(
-            leading: Icon(Icons.photo_library, color: Brand.leaf),
-            title: const Text('Choose from gallery'),
-            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-          ),
-        ]),
-      ),
-    );
-    if (src == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    bool camera = false;
+    // Desktop has no camera plugin — offering it threw a raw StateError at the
+    // user. Go straight to a file dialog there.
+    if (!isDesktop) {
+      final src = await showModalBottomSheet<ImageSource>(
+        context: context,
+        backgroundColor: Brand.paper,
+        builder: (ctx) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(
+              leading: Icon(Icons.photo_camera, color: Brand.leaf),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: Icon(Icons.photo_library, color: Brand.leaf),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ]),
+        ),
+      );
+      if (src == null) return;
+      camera = src == ImageSource.camera;
+    }
     try {
-      final x = await ImagePicker()
-          .pickImage(source: src, maxWidth: 1600, imageQuality: 85);
-      if (x != null) {
-        final dst = await store.storePhoto(r.id, x.path);
-        _list.add(dst);
-        store.saveRecipe(r);
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Could not add photo: $e')));
-      }
+      final path = await pickImagePath(camera: camera);
+      if (path == null) return;
+      final dst = await store.storePhoto(r.id, path);
+      _list.add(dst);
+      store.saveRecipe(r);
+    } catch (_) {
+      messenger.showSnackBar(
+          const SnackBar(content: Text("Couldn't add that photo")));
     }
   }
 
-  void _delete(String path) {
+  /// Deleting a photo is irreversible — confirm first. This used to fire on a
+  /// bare long-press, which is exactly the gesture people try when looking for
+  /// a zoom/preview.
+  Future<void> _delete(BuildContext context, String path) async {
+    final ok = await confirmDestructive(
+      context,
+      title: 'Delete this photo?',
+      message: 'The photo will be removed from this recipe and deleted from '
+          'your device. This can\'t be undone.',
+    );
+    if (!ok) return;
     _list.remove(path);
     store.deletePhotoFile(path);
     store.saveRecipe(r);
@@ -814,7 +829,7 @@ class _Photos extends StatelessWidget {
             itemCount: photos.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (_, i) => GestureDetector(
-              onLongPress: () => _delete(photos[i]),
+              onLongPress: () => _delete(context, photos[i]),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: Image.file(File(photos[i]),

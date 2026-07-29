@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../brand.dart';
+import '../format.dart';
 import '../models.dart';
 import '../store.dart';
 
@@ -191,7 +192,13 @@ class _PriceEditSheetState extends State<_PriceEditSheet> {
               Row(children: [
                 if (!widget.isNew)
                   TextButton.icon(
-                    onPressed: () {
+                    onPressed: () async {
+                      final yes = await confirmDestructive(context,
+                          title: 'Delete this ingredient?',
+                          message:
+                              'Its price and stock level will be removed from '
+                              'the price book.');
+                      if (!yes || !context.mounted) return;
                       store.deletePriceItem(widget.item.id);
                       Navigator.pop(context);
                     },

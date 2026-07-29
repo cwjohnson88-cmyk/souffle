@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../brand.dart';
+import '../format.dart';
 import '../models.dart';
 import '../store.dart';
 
@@ -315,7 +316,14 @@ class _PersonEditorState extends State<_PersonEditor> {
                 Row(children: [
                   if (!widget.isNew)
                     TextButton.icon(
-                      onPressed: () {
+                      onPressed: () async {
+                        final yes = await confirmDestructive(context,
+                            title: 'Remove this person?',
+                            message:
+                                "They'll be taken off every planned meal they "
+                                'were down to eat.',
+                            confirmLabel: 'Remove');
+                        if (!yes || !context.mounted) return;
                         store.deletePerson(widget.person.id);
                         Navigator.pop(context);
                       },

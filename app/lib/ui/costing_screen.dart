@@ -1,11 +1,66 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../brand.dart';
 import '../costing.dart';
+import '../format.dart';
 import '../models.dart';
 import '../store.dart';
 import 'pricebook_screen.dart' show editPriceItemSheet;
 
-String _money(double v) => '\$${v.toStringAsFixed(2)}';
+/// Ask for a recipe's yield so a per-serving cost can be derived.
+class _ServesDialog extends StatefulWidget {
+  final int? initial;
+  const _ServesDialog({this.initial});
+  @override
+  State<_ServesDialog> createState() => _ServesDialogState();
+}
+
+class _ServesDialogState extends State<_ServesDialog> {
+  late final TextEditingController _c =
+      TextEditingController(text: widget.initial?.toString() ?? '');
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        backgroundColor: Brand.paper,
+        title: const Text('How many does this serve?',
+            style: TextStyle(fontFamily: 'Georgia', fontSize: 18)),
+        content: TextField(
+          controller: _c,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: const InputDecoration(
+              labelText: 'Servings', hintText: 'e.g. 4'),
+          onSubmitted: (_) => _submit(),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Cancel', style: TextStyle(color: Brand.muted))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+            onPressed: _submit,
+            child: const Text('Save'),
+          ),
+        ],
+      );
+
+  void _submit() {
+    final n = int.tryParse(_c.text.trim()) ?? 0;
+    if (n <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Enter a number of servings')));
+      return;
+    }
+    Navigator.pop(context, n);
+  }
+}
 
 /// Reviewable auto-cost of a recipe from the ingredient price book. Shows every
 /// ingredient line matched to a price (with unit conversion), a running total,
@@ -65,10 +120,10 @@ class CostingScreen extends StatelessWidget {
                   color: Brand.leaf)),
           const SizedBox(height: 10),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            _big(_money(rc.total), 'whole recipe'),
+            _big(money(rc.total, cents: true), 'whole recipe'),
             const SizedBox(width: 24),
             if (recipe.serves != null && recipe.serves! > 0)
-              _big(_money(per), 'per serving (÷ ${recipe.serves})'),
+              _big(money(per, cents: true), 'per serving (÷ ${recipe.serves})'),
           ]),
           const SizedBox(height: 10),
           Text(
@@ -111,7 +166,7 @@ class CostingScreen extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         if (l.cost != null)
-          Text(_money(l.cost!),
+          Text(money(l.cost!, cents: true),
               style: TextStyle(
                   fontFamily: 'Georgia',
                   fontSize: 15,
@@ -127,7 +182,7 @@ class CostingScreen extends StatelessWidget {
     switch (l.status) {
       case 'ok':
         return Text(
-            '${l.match!.name} @ ${_money(l.match!.price)}'
+            '${l.match!.name} @ ${money(l.match!.price, cents: true)}'
             '${l.match!.unit.isNotEmpty ? "/${l.match!.unit}" : ""}',
             style: TextStyle(color: Brand.muted, fontSize: 12));
       case 'unit':

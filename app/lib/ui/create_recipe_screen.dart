@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -27,6 +28,12 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
   final _tagInput = TextEditingController();
   late int _heat;
   late List<String> _tags;
+  /// Photos the user removed in this session — deleted from disk only on Save.
+  final List<String> _pendingPhotoDeletes = [];
+  /// Photos added in this session — cleaned up if the edit is discarded, so an
+  /// abandoned draft doesn't leave orphan files behind.
+  final List<String> _addedPhotos = [];
+  bool _saved = false;
 
   static const _suggestedTags = [
     'Vegetarian', 'Vegan', 'Gluten-free', 'Dairy-free', 'Quick', 'Spicy',
@@ -96,7 +103,95 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
         .map((t) => MethodStep(t))
         .toList();
     store.saveRecipe(_draft);
+    // Now that the change is committed, drop the files the user removed.
+    for (final p in _pendingPhotoDeletes) {
+      store.deletePhotoFile(p);
+    }
+    _pendingPhotoDeletes.clear();
+    _saved = true;
     Navigator.of(context).pop();
+  }
+
+  /// True if the form differs from what's stored — drives the "discard?" prompt.
+  bool get _isDirty {
+    if (_pendingPhotoDeletes.isNotEmpty || _addedPhotos.isNotEmpty) return true;
+    final o = widget.edit;
+    String t(TextEditingController c) => c.text.trim();
+    if (o == null) {
+      // A brand-new recipe is dirty as soon as anything has been typed.
+      return t(_name).isNotEmpty ||
+          t(_subtitle).isNotEmpty ||
+          t(_restaurant).isNotEmpty ||
+          t(_headnote).isNotEmpty ||
+          t(_notes).isNotEmpty ||
+          _heat != 0 ||
+          _tags.isNotEmpty ||
+          _ing.any((c) => c.text.trim().isNotEmpty) ||
+          _steps.any((c) => c.text.trim().isNotEmpty);
+    }
+    if (t(_name) != o.name ||
+        t(_subtitle) != o.subtitle ||
+        t(_restaurant) != o.restaurant ||
+        t(_headnote) != o.headnote ||
+        t(_notes) != o.notes ||
+        _heat != o.heat ||
+        t(_serves) != (o.serves?.toString() ?? '') ||
+        t(_prep) != (o.prep?.toString() ?? '') ||
+        t(_cook) != (o.cook?.toString() ?? '')) {
+      return true;
+    }
+    if (!listEquals(_tags, o.tags)) return true;
+    final ing = _ing.map((c) => c.text.trim()).where((s) => s.isNotEmpty).toList();
+    if (!listEquals(
+        ing, o.groups.expand((g) => g.items).map((i) => i.text).toList())) {
+      return true;
+    }
+    final steps =
+        _steps.map((c) => c.text.trim()).where((s) => s.isNotEmpty).toList();
+    return !listEquals(steps, o.method.map((m) => m.text).toList());
+  }
+
+  /// Offer to save before leaving. Returns true if it's safe to pop.
+  Future<bool> _confirmLeave() async {
+    if (_saved || !_isDirty) return true;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Brand.paper,
+        title: const Text('Keep your changes?',
+            style: TextStyle(fontFamily: 'Georgia')),
+        content: Text(
+            widget.edit == null
+                ? "This recipe hasn't been saved yet."
+                : 'You have unsaved changes to this recipe.',
+            style: TextStyle(color: Brand.inkSoft, height: 1.4)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, 'cancel'),
+              child: Text('Keep editing', style: TextStyle(color: Brand.muted))),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, 'discard'),
+              child: Text('Discard', style: TextStyle(color: Brand.chili))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+            onPressed: () => Navigator.pop(ctx, 'save'),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (choice == 'save') {
+      _save(); // pops on success; validation failure keeps us here
+      return false;
+    }
+    if (choice == 'discard') {
+      // Remove any photos this session copied in, so nothing is orphaned.
+      for (final p in _addedPhotos) {
+        store.deletePhotoFile(p);
+      }
+      return true;
+    }
+    return false; // cancel / dismissed
   }
 
   Future<void> _addPhoto() async {
@@ -123,16 +218,33 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
       if (src == null) return;
       camera = src == ImageSource.camera;
     }
-    final path = await pickImagePath(camera: camera);
-    if (path != null) {
+    try {
+      final path = await pickImagePath(camera: camera);
+      if (path == null) return;
       final dst = await store.storePhoto(_draft.id, path);
-      setState(() => _draft.photos.add(dst));
+      if (!mounted) return;
+      setState(() {
+        _draft.photos.add(dst);
+        _addedPhotos.add(dst);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Couldn't add that photo")));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (await _confirmLeave() && context.mounted) {
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(widget.edit == null ? 'New recipe' : 'Edit recipe',
             style: const TextStyle(fontFamily: 'Georgia', fontSize: 20)),
@@ -184,6 +296,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -222,9 +335,12 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
               top: 2,
               right: 2,
               child: GestureDetector(
+                // Stage the removal — the file is only unlinked on Save, so
+                // backing out of an edit can't destroy a photo the saved
+                // recipe still points at.
                 onTap: () => setState(() {
                   _draft.photos.remove(p);
-                  store.deletePhotoFile(p);
+                  _pendingPhotoDeletes.add(p);
                 }),
                 child: Container(
                   decoration: const BoxDecoration(
@@ -416,9 +532,16 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
               icon: Icon(Icons.remove_circle_outline, color: Brand.muted),
               onPressed: rows.length == 1
                   ? null
-                  : () => setState(() {
-                        rows.removeAt(i).dispose();
-                      }),
+                  : () {
+                      // Dispose AFTER this frame: the TextField for this row is
+                      // still mounted right now, and if it holds focus the
+                      // focus-change writes back through the controller —
+                      // "used after being disposed".
+                      final gone = rows.removeAt(i);
+                      setState(() {});
+                      WidgetsBinding.instance
+                          .addPostFrameCallback((_) => gone.dispose());
+                    },
             ),
           ]),
         ),

@@ -15,6 +15,24 @@ import 'store.dart';
 const String _kGeminiKey = 'AQ.Ab8RN6IFFFxLdKNEgGN4HQWkgMDuhcVMqrPMB04-xCCp8BZ3Yw';
 const String _kModel = 'gemini-2.5-flash';
 
+/// Turn an HTTP failure into something the user can act on. Every non-200 used
+/// to read "busy, try again" — so an exhausted daily quota looked identical to
+/// a transient blip and the user retried forever.
+AiException _httpError(int code) {
+  if (code == 429) {
+    return AiException(
+        "You've hit today's AI limit. It resets tomorrow — you can still add "
+        'recipes by hand or import from a link.');
+  }
+  if (code == 401 || code == 403) {
+    return AiException('AI features are unavailable on this build.');
+  }
+  if (code >= 500) {
+    return AiException('The AI service is having trouble. Try again shortly.');
+  }
+  return AiException('The AI service refused that request ($code).');
+}
+
 class AiException implements Exception {
   final String message;
   AiException(this.message);
@@ -205,7 +223,10 @@ Future<Map<String, num>> estimateNutrition(Recipe r) async {
         'required': ['calories', 'protein', 'carbs', 'fat'],
       },
       'temperature': 0.2,
-      'maxOutputTokens': 500,
+      // thinking is charged against maxOutputTokens on 2.5-flash;
+      // leave it off so the whole budget goes to the answer.
+      'thinkingConfig': {'thinkingBudget': 0},
+      'maxOutputTokens': 2000,
     },
   });
 
@@ -218,7 +239,7 @@ Future<Map<String, num>> estimateNutrition(Recipe r) async {
     throw AiException('Couldn\'t reach the service. Check your connection.');
   }
   if (res.statusCode != 200) {
-    throw AiException('The service is busy (${res.statusCode}). Try again.');
+    throw _httpError(res.statusCode);
   }
   try {
     final data = jsonDecode(res.body) as Map;
@@ -268,7 +289,8 @@ Future<Recipe> _requestRecipe({
     'generationConfig': {
       'responseMimeType': 'application/json',
       'responseSchema': _recipeSchema,
-      'maxOutputTokens': 4000,
+      'thinkingConfig': {'thinkingBudget': 0},
+      'maxOutputTokens': 8000,
       'temperature': temperature,
     },
   });
@@ -283,8 +305,7 @@ Future<Recipe> _requestRecipe({
         'connection and try again.');
   }
   if (res.statusCode != 200) {
-    throw AiException('The recipe service is busy (${res.statusCode}). '
-        'Please try again in a moment.');
+    throw _httpError(res.statusCode);
   }
   try {
     final data = jsonDecode(res.body) as Map;

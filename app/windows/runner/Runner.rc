@@ -92,9 +92,9 @@ BEGIN
             VALUE "CompanyName", "com.practicalpath" "\0"
             VALUE "FileDescription", "Tastebook" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "hungry_thailand" "\0"
+            VALUE "InternalName", "tastebook" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.practicalpath. All rights reserved." "\0"
-            VALUE "OriginalFilename", "hungry_thailand.exe" "\0"
+            VALUE "OriginalFilename", "tastebook.exe" "\0"
             VALUE "ProductName", "Tastebook" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END

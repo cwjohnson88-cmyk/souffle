@@ -14,11 +14,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Repo.I.load();
   await store.load();
-  runApp(const HungryApp());
+  runApp(const TastebookApp());
 }
 
-class HungryApp extends StatelessWidget {
-  const HungryApp({super.key});
+class TastebookApp extends StatelessWidget {
+  const TastebookApp({super.key});
   @override
   Widget build(BuildContext context) {
     // Rebuild the whole app when theme mode or font scale changes.
@@ -35,7 +35,7 @@ class HungryApp extends StatelessWidget {
         Widget home = SplashScreen(next: shell);
         if (Platform.isWindows) home = ExcludeSemantics(child: home);
         return MaterialApp(
-          title: 'Hungry for Thailand',
+          title: 'Tastebook',
           debugShowCheckedModeBanner: false,
           theme: Brand.themeFor(dark),
           // App-wide font scaling — proportional, no distortion. The app is
