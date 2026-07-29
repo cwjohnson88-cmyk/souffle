@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../ai_service.dart';
 import '../brand.dart';
 import '../export_service.dart';
 import '../store.dart';
@@ -70,6 +72,16 @@ class MoreScreen extends StatelessWidget {
                 'On-hand stock with a reorder list',
                 () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => const InventoryScreen()))),
+            const SizedBox(height: 26),
+            const SectionLabel('AI features'),
+            _tile(
+                context,
+                Icons.auto_awesome,
+                aiAvailable ? 'AI key — connected' : 'Set up AI features',
+                aiAvailable
+                    ? 'Look up, scan and import recipes'
+                    : 'Needed for look-up, scan & import',
+                () => _aiKeySheet(context)),
             const SizedBox(height: 26),
             const SectionLabel('Kitchen tools'),
             _tile(context, Icons.straighten, 'Unit converter',
@@ -190,6 +202,16 @@ class MoreScreen extends StatelessWidget {
         ),
       );
 
+  /// Let this install use its own AI key. Deliberately never bundled with the
+  /// app — a key compiled into the binary is extractable by anyone who has a
+  /// copy, and they'd be spending the owner's quota.
+  void _aiKeySheet(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Brand.paper,
+        isScrollControlled: true,
+        builder: (_) => const _AiKeySheet(),
+      );
+
   Future<void> _restore(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -242,4 +264,112 @@ class MoreScreen extends StatelessWidget {
       messenger.showSnackBar(SnackBar(content: Text('Export failed: $e')));
     }
   }
+}
+
+/// Paste-your-own-AI-key sheet. Owns its controller (never dispose one after
+/// an await on a sheet — that's the "used after being disposed" crash).
+class _AiKeySheet extends StatefulWidget {
+  const _AiKeySheet();
+  @override
+  State<_AiKeySheet> createState() => _AiKeySheetState();
+}
+
+class _AiKeySheetState extends State<_AiKeySheet> {
+  late final TextEditingController _key =
+      TextEditingController(text: store.aiKey);
+  bool _hide = true;
+
+  @override
+  void dispose() {
+    _key.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding:
+            EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('AI features',
+                    style: TextStyle(
+                        fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                const SizedBox(height: 8),
+                Text(
+                  'Recipe look-up, photo scanning, link import and nutrition '
+                  'estimates run on Google Gemini. Add your own free key so '
+                  'usage is yours — nothing is shared with anyone else.',
+                  style: TextStyle(color: Brand.muted, height: 1.5, fontSize: 13),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _key,
+                  obscureText: _hide,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  style: const TextStyle(fontSize: 14),
+                  decoration: InputDecoration(
+                    labelText: 'Gemini API key',
+                    hintText: 'Paste your key',
+                    filled: true,
+                    fillColor: Brand.wash,
+                    suffixIcon: IconButton(
+                      icon: Icon(_hide ? Icons.visibility_off : Icons.visibility,
+                          color: Brand.muted),
+                      onPressed: () => setState(() => _hide = !_hide),
+                    ),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextButton.icon(
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    try {
+                      await launchUrl(
+                          Uri.parse('https://aistudio.google.com/apikey'),
+                          mode: LaunchMode.externalApplication);
+                    } catch (_) {
+                      messenger.showSnackBar(const SnackBar(
+                          content:
+                              Text('Visit aistudio.google.com/apikey')));
+                    }
+                  },
+                  icon: Icon(Icons.open_in_new, size: 18, color: Brand.leaf),
+                  label: Text('Get a free key',
+                      style: TextStyle(color: Brand.leaf)),
+                ),
+                const SizedBox(height: 8),
+                Row(children: [
+                  if (store.aiKey.isNotEmpty)
+                    TextButton(
+                      onPressed: () {
+                        store.setAiKey('');
+                        Navigator.pop(context);
+                      },
+                      child:
+                          Text('Remove', style: TextStyle(color: Brand.chili)),
+                    ),
+                  const Spacer(),
+                  FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+                    onPressed: () {
+                      store.setAiKey(_key.text);
+                      Navigator.pop(context);
+                    },
+                    child: const Text('Save'),
+                  ),
+                ]),
+              ],
+            ),
+          ),
+        ),
+      );
 }

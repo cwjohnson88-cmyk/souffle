@@ -9,10 +9,19 @@ import 'store.dart';
 /// Recipe boxes a hand-written recipe uses — so AI-filled and hand-made recipes
 /// look identical.
 ///
-/// NOTE: this is a free-tier Gemini key embedded for a personal build. It is
-/// extractable from the APK; before any public release, move the call behind a
-/// tiny proxy so the key isn't shipped in the binary.
-const String _kGeminiKey = 'AQ.Ab8RN6IFFFxLdKNEgGN4HQWkgMDuhcVMqrPMB04-xCCp8BZ3Yw';
+/// The AI key is NEVER hard-coded here. A key compiled into the app ships
+/// inside the APK/exe and is trivially extractable, so anyone who installs a
+/// copy can drain the owner's quota or run up their bill.
+///
+/// It resolves in this order:
+///   1. whatever the user saved in Settings (each install uses its own key), or
+///   2. a build-time value: `flutter build --dart-define=GEMINI_KEY=...`
+/// If neither is present the AI features explain how to switch them on.
+const String _kBuildKey = String.fromEnvironment('GEMINI_KEY');
+String get _apiKey => store.aiKey.isNotEmpty ? store.aiKey : _kBuildKey;
+
+/// Are the AI-powered features usable on this install?
+bool get aiAvailable => _apiKey.isNotEmpty;
 const String _kModel = 'gemini-2.5-flash';
 
 /// Turn an HTTP failure into something the user can act on. Every non-200 used
@@ -186,8 +195,13 @@ Future<Map<String, num>> estimateNutrition(Recipe r) async {
   }
   final serves = (r.serves ?? 1) < 1 ? 1 : (r.serves ?? 1);
 
+  if (!aiAvailable) {
+    throw AiException(
+        "AI features need a key. Add one in More > AI features — it takes a "
+        "minute and Google's free tier is enough for normal use.");
+  }
   final uri = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/$_kModel:generateContent?key=$_kGeminiKey');
+      'https://generativelanguage.googleapis.com/v1beta/models/$_kModel:generateContent');
   final body = jsonEncode({
     'contents': [
       {
@@ -233,7 +247,7 @@ Future<Map<String, num>> estimateNutrition(Recipe r) async {
   http.Response res;
   try {
     res = await http
-        .post(uri, headers: {'Content-Type': 'application/json'}, body: body)
+        .post(uri, headers: {'Content-Type': 'application/json', 'x-goog-api-key': _apiKey}, body: body)
         .timeout(const Duration(seconds: 45));
   } catch (e) {
     throw AiException('Couldn\'t reach the service. Check your connection.');
@@ -267,8 +281,13 @@ Future<Recipe> _requestRecipe({
   String? imageB64,
   String? imageMime,
 }) async {
+  if (!aiAvailable) {
+    throw AiException(
+        "AI features need a key. Add one in More > AI features — it takes a "
+        "minute and Google's free tier is enough for normal use.");
+  }
   final uri = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/$_kModel:generateContent?key=$_kGeminiKey');
+      'https://generativelanguage.googleapis.com/v1beta/models/$_kModel:generateContent');
   final body = jsonEncode({
     'contents': [
       {
@@ -298,7 +317,7 @@ Future<Recipe> _requestRecipe({
   http.Response res;
   try {
     res = await http
-        .post(uri, headers: {'Content-Type': 'application/json'}, body: body)
+        .post(uri, headers: {'Content-Type': 'application/json', 'x-goog-api-key': _apiKey}, body: body)
         .timeout(const Duration(seconds: 60));
   } catch (e) {
     throw AiException('Couldn\'t reach the recipe service. Check your '

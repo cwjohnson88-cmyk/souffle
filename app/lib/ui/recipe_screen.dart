@@ -128,6 +128,23 @@ class _RecipePage extends StatelessWidget {
     );
   }
 
+  /// Spell out what else a delete takes with it — this recipe may be on a
+  /// booked event's menu or a printed menu.
+  static String _deleteWarning(Recipe r) {
+    final u = store.recipeUsage(r.id);
+    final name = r.name.isEmpty ? 'This recipe' : '“${r.name}”';
+    final bits = <String>[
+      if (u.events > 0) '${u.events} catering event${u.events == 1 ? '' : 's'}',
+      if (u.menus > 0) '${u.menus} menu${u.menus == 1 ? '' : 's'}',
+      if (u.planned > 0) '${u.planned} planned meal${u.planned == 1 ? '' : 's'}',
+    ];
+    if (bits.isEmpty) return '$name will be permanently deleted.';
+    final where = bits.length == 1
+        ? bits.first
+        : '${bits.sublist(0, bits.length - 1).join(', ')} and ${bits.last}';
+    return '$name is used in $where. Deleting it removes it from there too.';
+  }
+
   Widget _menu(BuildContext context, Recipe r) {
     return PopupMenuButton<String>(
       icon: const Icon(Icons.more_vert),
@@ -147,8 +164,7 @@ class _RecipePage extends StatelessWidget {
             builder: (ctx) => AlertDialog(
               backgroundColor: Brand.paper,
               title: const Text('Delete recipe?'),
-              content: Text(
-                  '“${r.name.isEmpty ? 'this recipe' : r.name}” will be removed.'),
+              content: Text(_deleteWarning(r)),
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(ctx, false),

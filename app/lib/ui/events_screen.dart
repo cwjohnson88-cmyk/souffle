@@ -1341,12 +1341,20 @@ class EventDetailScreen extends StatelessWidget {
 
 // ------------------------------------------------------------ event shopping
 
-class EventShoppingScreen extends StatelessWidget {
+class EventShoppingScreen extends StatefulWidget {
   final String eventId;
   const EventShoppingScreen(this.eventId, {super.key});
+  @override
+  State<EventShoppingScreen> createState() => _EventShoppingScreenState();
+}
+
+class _EventShoppingScreenState extends State<EventShoppingScreen> {
+  /// Ticked-off lines for this shopping trip.
+  final Set<String> _done = {};
 
   @override
   Widget build(BuildContext context) {
+    final eventId = widget.eventId;
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) {
@@ -1394,10 +1402,14 @@ class EventShoppingScreen extends StatelessWidget {
                                 color: Brand.leaf)),
                       ),
                       for (final it in entry.value)
-                        ListTile(
+                        CheckboxListTile(
                           dense: true,
-                          leading: Icon(Icons.circle_outlined,
-                              size: 16, color: Brand.muted),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          activeColor: Brand.leaf,
+                          value: _done.contains(it.text),
+                          onChanged: (on) => setState(() => on == true
+                              ? _done.add(it.text)
+                              : _done.remove(it.text)),
                           title: Text(it.text,
                               style: TextStyle(color: Brand.ink, fontSize: 14.5)),
                           subtitle: Text(it.from,

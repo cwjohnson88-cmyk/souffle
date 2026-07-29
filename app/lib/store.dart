@@ -29,6 +29,7 @@ class Store extends ChangeNotifier {
   static const _kClients = 'clients';
   static const _kTextScale = 'text_scale';
   static const _kThemeMode = 'theme_mode';
+  static const _kAiKey = 'ai_key';
 
   late SharedPreferences _p;
   double textScale = 1.0; // app-wide font scaling (1.0 = default)
@@ -56,6 +57,9 @@ class Store extends ChangeNotifier {
   double bizMonthlyRevenue = 0; // expected monthly sales
   int bizCoversPerMonth = 0; // guests/covers served per month
   double bizTargetProfitPct = 15; // desired net profit %
+  /// This install's own AI key. Kept out of the binary so a copy of the
+  /// app never carries someone else's credentials.
+  String aiKey = '';
 
   /// Sections that failed to load (corrupt data). Surfaced in Settings so the
   /// user knows something was skipped instead of silently losing it.
@@ -120,6 +124,7 @@ class Store extends ChangeNotifier {
         () => _eachRecord(_p.getString(_kClients), (m) => clients.add(Client.fromJson(m))));
     textScale = _p.getDouble(_kTextScale) ?? 1.0;
     themeMode = _p.getInt(_kThemeMode) ?? 1;
+    aiKey = _p.getString(_kAiKey) ?? '';
     _section('photos', _loadPhotos);
   }
 
@@ -244,6 +249,21 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Where a recipe is currently used, so deleting it can say what it affects.
+  ({int events, int menus, int planned}) recipeUsage(String id) {
+    final ev = events.where((e) => e.dishes.any((d) => d.recipeId == id)).length;
+    final mn = menus
+        .where((m) => m.courses.any((c) => c.items.any((i) => i.recipeId == id)))
+        .length;
+    var pl = 0;
+    for (final day in mealPlan.values) {
+      for (final ids in day.values) {
+        if (ids.contains(id)) pl++;
+      }
+    }
+    return (events: ev, menus: mn, planned: pl);
+  }
+
   void deleteRecipe(String id) {
     recipes.removeWhere((e) => e.id == id);
     favorites.remove(id);
@@ -261,6 +281,25 @@ class Store extends ChangeNotifier {
       c.recipeIds.remove(id);
     }
     _saveCollections();
+    // Also strip it from booked events and menus. Left behind, the dish
+    // rendered blank while its cost still counted toward the event's food
+    // cost, and the event's shopping list silently dropped its ingredients —
+    // a chef would have shopped from an incomplete list.
+    var touchedEvents = false, touchedMenus = false;
+    for (final e in events) {
+      final before = e.dishes.length;
+      e.dishes.removeWhere((d) => d.recipeId == id);
+      if (e.dishes.length != before) touchedEvents = true;
+    }
+    for (final m in menus) {
+      for (final c in m.courses) {
+        final before = c.items.length;
+        c.items.removeWhere((it) => it.recipeId == id);
+        if (c.items.length != before) touchedMenus = true;
+      }
+    }
+    if (touchedEvents) _saveEvents();
+    if (touchedMenus) _saveMenus();
     // best-effort: delete the recipe's photo folder
     _photoDir(id).then((dir) {
       if (dir.existsSync()) dir.deleteSync(recursive: true);
@@ -911,6 +950,12 @@ class Store extends ChangeNotifier {
   }
 
   // ---- light / dark theme ----
+  void setAiKey(String k) {
+    aiKey = k.trim();
+    _p.setString(_kAiKey, aiKey);
+    notifyListeners();
+  }
+
   void setThemeMode(int mode) {
     themeMode = mode;
     _p.setInt(_kThemeMode, mode);
