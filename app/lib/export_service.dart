@@ -1,0 +1,643 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:share_plus/share_plus.dart';
+import 'models.dart';
+import 'store.dart';
+
+const PdfColor _leaf = PdfColor.fromInt(0xFF2E4A33);
+const PdfColor _gold = PdfColor.fromInt(0xFF9A7A1E);
+const PdfColor _ink = PdfColor.fromInt(0xFF1C1F1B);
+const PdfColor _muted = PdfColor.fromInt(0xFF71756C);
+
+/// Export the whole cookbook + kit as a JSON backup, then open the share sheet.
+/// This file re-imports cleanly (same shape [store] persists).
+Future<void> exportJson() async {
+  final data = const JsonEncoder.withIndent('  ').convert({
+    'app': 'Tastebook',
+    'version': 1,
+    'exported': DateTime.now().toIso8601String(),
+    'recipes': store.recipes.map((e) => e.toJson()).toList(),
+    'products': store.products.map((e) => e.toJson()).toList(),
+  });
+  final dir = await getTemporaryDirectory();
+  final f = File('${dir.path}/tastebook_backup.json');
+  await f.writeAsString(data);
+  await Share.shareXFiles([XFile(f.path, mimeType: 'application/json')],
+      subject: 'Tastebook backup');
+}
+
+/// Merge a previously-exported backup back in. Recipes/products with an id we
+/// already have are replaced; new ones are added. Returns (recipes, products)
+/// added-or-updated counts.
+({int recipes, int products}) importJson(String jsonStr) {
+  final data = jsonDecode(jsonStr) as Map;
+  var nr = 0, np = 0;
+  for (final e in (data['recipes'] as List? ?? const [])) {
+    store.saveRecipe(Recipe.fromJson(e as Map));
+    nr++;
+  }
+  for (final e in (data['products'] as List? ?? const [])) {
+    store.saveProduct(Product.fromJson(e as Map));
+    np++;
+  }
+  return (recipes: nr, products: np);
+}
+
+/// Let the user pick a previously-exported backup file and merge it in (move a
+/// cookbook to a new device). Returns the counts, or null if they cancelled.
+/// Throws on an unreadable/invalid file.
+Future<({int recipes, int products})?> restoreFromBackup() async {
+  final res = await FilePicker.platform.pickFiles(
+    type: FileType.custom,
+    allowedExtensions: ['json'],
+    withData: true,
+  );
+  if (res == null || res.files.isEmpty) return null;
+  final f = res.files.single;
+  String content;
+  if (f.bytes != null) {
+    content = utf8.decode(f.bytes!);
+  } else if (f.path != null) {
+    content = await File(f.path!).readAsString();
+  } else {
+    throw const FormatException('Could not read the file');
+  }
+  return importJson(content);
+}
+
+/// Export the cookbook as a printable PDF and open the share sheet.
+Future<void> exportPdf() async {
+  final doc = pw.Document(title: 'My Tastebook');
+  final recipes = store.recipesByNewest;
+
+  // Cover page.
+  doc.addPage(pw.Page(
+    pageFormat: PdfPageFormat.a4,
+    build: (ctx) => pw.Center(
+      child: pw.Column(
+        mainAxisAlignment: pw.MainAxisAlignment.center,
+        children: [
+          pw.Text('My Cookbook',
+              style: pw.TextStyle(
+                  fontSize: 40,
+                  color: _gold,
+                  fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 8),
+          pw.Text('food, remembered',
+              style: pw.TextStyle(
+                  fontSize: 15, color: _leaf, fontStyle: pw.FontStyle.italic)),
+          pw.SizedBox(height: 24),
+          pw.Text('${recipes.length} recipes',
+              style: const pw.TextStyle(fontSize: 13, color: _muted)),
+          pw.SizedBox(height: 40),
+          pw.Text('Made with Tastebook',
+              style: const pw.TextStyle(fontSize: 10, color: _muted)),
+        ],
+      ),
+    ),
+  ));
+
+  for (final r in recipes) {
+    pw.MemoryImage? cover;
+    final c = r.coverPhoto;
+    if (c != null && File(c).existsSync()) {
+      try {
+        cover = pw.MemoryImage(File(c).readAsBytesSync());
+      } catch (_) {}
+    }
+
+    final meta = <String>[];
+    if (r.serves != null) meta.add('Serves ${r.serves}');
+    if (r.prep != null) meta.add('Prep ${r.prep} min');
+    if (r.cook != null) meta.add('Cook ${r.cook} min');
+    if (r.heat > 0) meta.add('Heat ${'*' * r.heat}');
+
+    doc.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(40),
+      build: (ctx) => [
+        if (r.restaurant.isNotEmpty || r.createdDate.isNotEmpty)
+          pw.Text(
+              [
+                if (r.restaurant.isNotEmpty) r.restaurant,
+                if (r.createdDate.isNotEmpty) r.createdDate
+              ].join('  ·  '),
+              style: const pw.TextStyle(fontSize: 9, color: _muted)),
+        pw.SizedBox(height: 4),
+        pw.Text(r.name.isEmpty ? 'Untitled' : r.name,
+            style: pw.TextStyle(
+                fontSize: 26, color: _ink, fontWeight: pw.FontWeight.bold)),
+        if (r.subtitle.isNotEmpty) ...[
+          pw.SizedBox(height: 2),
+          pw.Text(_pdfSafe(r.subtitle),
+              style: pw.TextStyle(
+                  fontSize: 12,
+                  color: _muted,
+                  fontStyle: pw.FontStyle.italic)),
+        ],
+        pw.SizedBox(height: 10),
+        if (cover != null) ...[
+          pw.ClipRRect(
+            horizontalRadius: 8,
+            verticalRadius: 8,
+            child: pw.Image(cover,
+                height: 200,
+                width: double.infinity,
+                fit: pw.BoxFit.cover),
+          ),
+          pw.SizedBox(height: 10),
+        ],
+        if (meta.isNotEmpty)
+          pw.Text(meta.join('     '),
+              style: pw.TextStyle(fontSize: 10, color: _leaf)),
+        if (r.headnote.isNotEmpty) ...[
+          pw.SizedBox(height: 10),
+          pw.Text(_pdfSafe(r.headnote),
+              style: const pw.TextStyle(
+                  fontSize: 11, color: _ink, lineSpacing: 3)),
+        ],
+        if (r.groups.any((g) => g.items.isNotEmpty)) ...[
+          pw.SizedBox(height: 16),
+          _pdfHeading('INGREDIENTS'),
+          pw.SizedBox(height: 4),
+          for (final g in r.groups) ...[
+            if (g.label != null && g.label!.isNotEmpty)
+              pw.Text(g.label!,
+                  style: pw.TextStyle(
+                      fontSize: 11,
+                      color: _leaf,
+                      fontWeight: pw.FontWeight.bold)),
+            for (final it in g.items)
+              pw.Bullet(
+                  text: _pdfSafe(it.text),
+                  style: const pw.TextStyle(fontSize: 11, color: _ink)),
+          ],
+        ],
+        if (r.method.isNotEmpty) ...[
+          pw.SizedBox(height: 14),
+          _pdfHeading('METHOD'),
+          pw.SizedBox(height: 4),
+          for (var i = 0; i < r.method.length; i++)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 6),
+              child: pw.Row(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Container(
+                      width: 20,
+                      child: pw.Text('${i + 1}.',
+                          style: pw.TextStyle(
+                              fontSize: 11,
+                              color: _leaf,
+                              fontWeight: pw.FontWeight.bold)),
+                    ),
+                    pw.Expanded(
+                      child: pw.Text(_pdfSafe(r.method[i].text),
+                          style: const pw.TextStyle(
+                              fontSize: 11, color: _ink, lineSpacing: 3)),
+                    ),
+                  ]),
+            ),
+        ],
+        if (r.notes.isNotEmpty) ...[
+          pw.SizedBox(height: 12),
+          _pdfHeading('NOTES'),
+          pw.SizedBox(height: 4),
+          pw.Text(_pdfSafe(r.notes),
+              style: const pw.TextStyle(
+                  fontSize: 11, color: _ink, lineSpacing: 3)),
+        ],
+      ],
+    ));
+  }
+
+  final dir = await getTemporaryDirectory();
+  final f = File('${dir.path}/tastebook_cookbook.pdf');
+  await f.writeAsBytes(await doc.save());
+  await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
+      subject: 'My Tastebook cookbook');
+}
+
+pw.Widget _pdfHeading(String text) => pw.Text(text,
+    style: pw.TextStyle(
+        fontSize: 11,
+        letterSpacing: 1.5,
+        color: _leaf,
+        fontWeight: pw.FontWeight.bold));
+
+String _money(double v) => '\$${v.toStringAsFixed(v == v.roundToDouble() ? 0 : 2)}';
+
+/// The PDF base font (Helvetica) only covers Latin-1, so unicode fraction and
+/// dash glyphs render as tofu. Convert them to ASCII for any recipe text that
+/// goes into a PDF ("1⅛" -> "1 1/8", "—" -> "-").
+const Map<String, String> _fractionMap = {
+  '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4',
+  '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5',
+  '⅙': '1/6', '⅚': '5/6',
+  '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8',
+};
+String _pdfSafe(String s) {
+  var out = s;
+  _fractionMap.forEach((uni, ascii) {
+    out = out.replaceAllMapped(RegExp('(\\d?)$uni'), (m) {
+      final pre = m.group(1) ?? '';
+      return pre.isEmpty ? ascii : '$pre $ascii';
+    });
+  });
+  return out.replaceAll('—', '-').replaceAll('–', '-');
+}
+
+/// A client-facing proposal PDF for a catering event: the menu by course and
+/// the pricing.
+Future<void> exportEventProposal(CateringEvent e) async {
+  final doc = pw.Document(title: e.name);
+  doc.addPage(pw.MultiPage(
+    pageFormat: PdfPageFormat.a4,
+    margin: const pw.EdgeInsets.all(48),
+    build: (ctx) => [
+      pw.Text(e.name.isEmpty ? 'Catering Proposal' : e.name,
+          style: pw.TextStyle(
+              fontSize: 30, color: _gold, fontWeight: pw.FontWeight.bold)),
+      pw.SizedBox(height: 6),
+      pw.Text(
+          [
+            if (e.date.isNotEmpty) e.date,
+            if (e.client.isNotEmpty) e.client,
+            if (e.venue.isNotEmpty) e.venue,
+            '${e.guests} guests',
+          ].join('   ·   '),
+          style: const pw.TextStyle(fontSize: 12, color: _muted)),
+      pw.Divider(color: _gold, thickness: 1.5),
+      pw.SizedBox(height: 12),
+      _pdfHeading('MENU'),
+      pw.SizedBox(height: 6),
+      for (final course in CateringEvent.courses)
+        if (e.dishesInCourse(course).isNotEmpty) ...[
+          pw.SizedBox(height: 8),
+          pw.Text(course,
+              style: pw.TextStyle(
+                  fontSize: 13,
+                  color: _leaf,
+                  fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 2),
+          for (final d in e.dishesInCourse(course))
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 2, left: 8),
+              child: pw.Text(store.byId(d.recipeId)?.name ?? 'Dish',
+                  style: const pw.TextStyle(fontSize: 12, color: _ink)),
+            ),
+        ],
+      if (e.dietaryCounts.isNotEmpty) ...[
+        pw.SizedBox(height: 16),
+        _pdfHeading('DIETARY ACCOMMODATIONS'),
+        pw.SizedBox(height: 4),
+        pw.Text(
+            e.dietaryCounts.entries
+                .map((x) => '${x.value} ${x.key}')
+                .join('   ·   '),
+            style: const pw.TextStyle(fontSize: 11, color: _ink)),
+      ],
+      if (e.pricePerHead > 0) ...[
+        pw.SizedBox(height: 20),
+        pw.Divider(color: _muted),
+        pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text('${_money(e.pricePerHead)} per guest × ${e.guests}',
+                  style: const pw.TextStyle(fontSize: 12, color: _muted)),
+              pw.Text(_money(e.revenue),
+                  style: pw.TextStyle(
+                      fontSize: 18,
+                      color: _leaf,
+                      fontWeight: pw.FontWeight.bold)),
+            ]),
+      ],
+      if (e.notes.isNotEmpty) ...[
+        pw.SizedBox(height: 20),
+        _pdfHeading('NOTES'),
+        pw.SizedBox(height: 4),
+        pw.Text(e.notes,
+            style: const pw.TextStyle(fontSize: 11, color: _ink, lineSpacing: 3)),
+      ],
+      pw.SizedBox(height: 30),
+      pw.Text('Prepared with Tastebook',
+          style: const pw.TextStyle(fontSize: 9, color: _muted)),
+    ],
+  ));
+  final dir = await getTemporaryDirectory();
+  final f = File('${dir.path}/event_proposal.pdf');
+  await f.writeAsBytes(await doc.save());
+  await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
+      subject: '${e.name} — proposal');
+}
+
+/// A client invoice PDF: the catering charge, payments received, balance due.
+Future<void> exportEventInvoice(CateringEvent e) async {
+  final doc = pw.Document(title: '${e.name} invoice');
+  doc.addPage(pw.MultiPage(
+    pageFormat: PdfPageFormat.a4,
+    margin: const pw.EdgeInsets.all(48),
+    build: (ctx) => [
+      pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text('INVOICE',
+                style: pw.TextStyle(
+                    fontSize: 26, color: _ink, fontWeight: pw.FontWeight.bold)),
+            pw.Text('Tastebook', style: const pw.TextStyle(color: _muted)),
+          ]),
+      pw.SizedBox(height: 4),
+      pw.Text(e.name, style: const pw.TextStyle(fontSize: 14, color: _leaf)),
+      if (e.client.isNotEmpty)
+        pw.Text('Bill to: ${e.client}',
+            style: const pw.TextStyle(fontSize: 11, color: _ink)),
+      if (e.date.isNotEmpty)
+        pw.Text('Event date: ${e.date}',
+            style: const pw.TextStyle(fontSize: 11, color: _muted)),
+      pw.Divider(color: _muted),
+      pw.SizedBox(height: 6),
+      pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Expanded(
+              child: pw.Text(
+                  'Catering - ${e.guests} guests @ ${_money(e.pricePerHead)}/head',
+                  style: const pw.TextStyle(fontSize: 12, color: _ink)),
+            ),
+            pw.Text(_money(e.revenue),
+                style: const pw.TextStyle(fontSize: 12, color: _ink)),
+          ]),
+      pw.SizedBox(height: 6),
+      pw.Divider(color: _muted),
+      _invLine('Total', e.revenue, bold: true),
+      for (final p in e.payments)
+        _invLine(p.label.isEmpty ? 'Payment' : p.label, -p.amount, color: _leaf),
+      pw.Divider(color: _muted),
+      _invLine('Balance due', e.balanceDue, bold: true),
+      pw.SizedBox(height: 24),
+      pw.Text('Thank you!', style: const pw.TextStyle(fontSize: 11, color: _muted)),
+    ],
+  ));
+  final dir = await getTemporaryDirectory();
+  final f = File('${dir.path}/event_invoice.pdf');
+  await f.writeAsBytes(await doc.save());
+  await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
+      subject: '${e.name} — invoice');
+}
+
+pw.Widget _invLine(String label, double value, {bool bold = false, PdfColor? color}) =>
+    pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 2),
+      child: pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Text(label,
+                style: pw.TextStyle(
+                    fontSize: bold ? 14 : 12,
+                    color: color ?? _ink,
+                    fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal)),
+            pw.Text(_money(value),
+                style: pw.TextStyle(
+                    fontSize: bold ? 14 : 12,
+                    color: color ?? _ink,
+                    fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal)),
+          ]),
+    );
+
+/// A printable, customer-facing MENU PDF — sections with dish names,
+/// descriptions, and prices (or a prix-fixe per-head price). Works as a
+/// restaurant menu or a tasting-menu card.
+Future<void> exportMenu(Menu m) async {
+  final doc = pw.Document(title: m.name);
+  doc.addPage(pw.MultiPage(
+    pageFormat: PdfPageFormat.a5,
+    margin: const pw.EdgeInsets.all(40),
+    build: (ctx) => [
+      pw.Center(
+        child: pw.Column(children: [
+          pw.Text(m.name.isEmpty ? 'Menu' : m.name,
+              style: pw.TextStyle(
+                  fontSize: 24, color: _gold, fontWeight: pw.FontWeight.bold)),
+          if (m.season.isNotEmpty)
+            pw.Text(m.season.toUpperCase(),
+                style: const pw.TextStyle(
+                    fontSize: 9, color: _muted, letterSpacing: 2)),
+        ]),
+      ),
+      pw.SizedBox(height: 10),
+      pw.Divider(color: _gold, thickness: 1),
+      for (final c in m.courses) ...[
+        pw.SizedBox(height: 12),
+        if (c.label.isNotEmpty)
+          pw.Center(
+            child: pw.Text(c.label.toUpperCase(),
+                style: pw.TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 2,
+                    color: _leaf,
+                    fontWeight: pw.FontWeight.bold)),
+          ),
+        pw.SizedBox(height: 4),
+        for (final it in c.items)
+          _menuLine(store.byId(it.recipeId), it.price),
+      ],
+      if (m.pricePerHead > 0) ...[
+        pw.SizedBox(height: 16),
+        pw.Divider(color: _muted),
+        pw.Center(
+          child: pw.Text('${_money(m.pricePerHead)} per person',
+              style: pw.TextStyle(
+                  fontSize: 13,
+                  color: _leaf,
+                  fontWeight: pw.FontWeight.bold)),
+        ),
+      ],
+      if (m.notes.isNotEmpty) ...[
+        pw.SizedBox(height: 14),
+        pw.Text(_pdfSafe(m.notes),
+            style: const pw.TextStyle(
+                fontSize: 9, color: _muted, fontStyle: pw.FontStyle.italic)),
+      ],
+    ],
+  ));
+  final dir = await getTemporaryDirectory();
+  final f = File('${dir.path}/menu.pdf');
+  await f.writeAsBytes(await doc.save());
+  await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
+      subject: m.name.isEmpty ? 'Menu' : m.name);
+}
+
+pw.Widget _menuLine(Recipe? r, double price) {
+  final name = r?.name.isEmpty ?? true ? 'Dish' : r!.name;
+  final desc = r?.subtitle ?? '';
+  return pw.Padding(
+    padding: const pw.EdgeInsets.only(bottom: 6),
+    child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+      pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Expanded(
+              child: pw.Text(_pdfSafe(name),
+                  style: pw.TextStyle(
+                      fontSize: 12,
+                      color: _ink,
+                      fontWeight: pw.FontWeight.bold)),
+            ),
+            if (price > 0)
+              pw.Text(_money(price),
+                  style: const pw.TextStyle(fontSize: 12, color: _ink)),
+          ]),
+      if (desc.isNotEmpty)
+        pw.Text(_pdfSafe(desc),
+            style: const pw.TextStyle(
+                fontSize: 9.5, color: _muted, fontStyle: pw.FontStyle.italic)),
+    ]),
+  );
+}
+
+/// A day-of RUN SHEET PDF: the timeline (tasks by phase), staff, and menu —
+/// what the team works off on the day.
+Future<void> exportEventRunSheet(CateringEvent e) async {
+  final doc = pw.Document(title: '${e.name} run sheet');
+  // group tasks by phase in order
+  final byPhase = <String, List<EventTask>>{};
+  for (final t in e.tasks) {
+    final key =
+        CateringEvent.taskPhases.contains(t.when) ? t.when : 'Other';
+    byPhase.putIfAbsent(key, () => []).add(t);
+  }
+  final phaseOrder = [...CateringEvent.taskPhases, 'Other'];
+
+  doc.addPage(pw.MultiPage(
+    pageFormat: PdfPageFormat.a4,
+    margin: const pw.EdgeInsets.all(40),
+    build: (ctx) => [
+      pw.Text('RUN SHEET',
+          style: pw.TextStyle(
+              fontSize: 24, color: _ink, fontWeight: pw.FontWeight.bold)),
+      pw.Text(e.name.isEmpty ? 'Event' : e.name,
+          style: const pw.TextStyle(fontSize: 14, color: _leaf)),
+      pw.Text(
+          [
+            if (e.date.isNotEmpty) e.date,
+            '${e.guests} guests',
+            if (e.venue.isNotEmpty) e.venue,
+            if (e.client.isNotEmpty) 'Client: ${e.client}',
+          ].join('  ·  '),
+          style: const pw.TextStyle(fontSize: 11, color: _muted)),
+      pw.Divider(color: _muted),
+
+      if (e.staff.isNotEmpty) ...[
+        pw.SizedBox(height: 6),
+        _pdfHeading('STAFF'),
+        pw.SizedBox(height: 2),
+        for (final s in e.staff)
+          pw.Bullet(
+              text: '${s.count} x ${_pdfSafe(s.role)}'
+                  '${s.hours > 0 ? ' (${s.hours == s.hours.roundToDouble() ? s.hours.toInt() : s.hours}h)' : ''}',
+              style: const pw.TextStyle(fontSize: 11, color: _ink)),
+      ],
+
+      pw.SizedBox(height: 10),
+      _pdfHeading('MENU'),
+      pw.SizedBox(height: 2),
+      for (final course in CateringEvent.courses)
+        if (e.dishesInCourse(course).isNotEmpty) ...[
+          pw.SizedBox(height: 4),
+          pw.Text(course,
+              style: pw.TextStyle(
+                  fontSize: 12,
+                  color: _leaf,
+                  fontWeight: pw.FontWeight.bold)),
+          for (final d in e.dishesInCourse(course))
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(left: 8, bottom: 1),
+              child: pw.Text(
+                  '${_pdfSafe(store.byId(d.recipeId)?.name ?? "Dish")}  -  ${d.servings} servings',
+                  style: const pw.TextStyle(fontSize: 11, color: _ink)),
+            ),
+        ],
+
+      pw.SizedBox(height: 12),
+      _pdfHeading('TIMELINE'),
+      if (e.tasks.isEmpty)
+        pw.Text('  (no tasks added)',
+            style: const pw.TextStyle(fontSize: 10, color: _muted))
+      else
+        for (final phase in phaseOrder)
+          if (byPhase[phase] != null) ...[
+            pw.SizedBox(height: 6),
+            pw.Text(phase.toUpperCase(),
+                style: pw.TextStyle(
+                    fontSize: 10,
+                    letterSpacing: 1,
+                    color: _leaf,
+                    fontWeight: pw.FontWeight.bold)),
+            for (final t in byPhase[phase]!)
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(left: 4, bottom: 1),
+                child: pw.Text('[ ]  ${_pdfSafe(t.text)}',
+                    style: const pw.TextStyle(fontSize: 11, color: _ink)),
+              ),
+          ],
+    ],
+  ));
+
+  final dir = await getTemporaryDirectory();
+  final f = File('${dir.path}/event_runsheet.pdf');
+  await f.writeAsBytes(await doc.save());
+  await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
+      subject: '${e.name} — run sheet');
+}
+
+/// A kitchen shopping list PDF for a whole event, scaled to the guest count and
+/// grouped by aisle.
+Future<void> exportEventShopping(CateringEvent e) async {
+  final aisles = store.eventShoppingByAisle(e);
+  final doc = pw.Document(title: '${e.name} shopping');
+  doc.addPage(pw.MultiPage(
+    pageFormat: PdfPageFormat.a4,
+    margin: const pw.EdgeInsets.all(40),
+    build: (ctx) => [
+      pw.Text('Shopping - ${e.name.isEmpty ? "Event" : e.name}',
+          style: pw.TextStyle(
+              fontSize: 22, color: _ink, fontWeight: pw.FontWeight.bold)),
+      pw.Text('${e.guests} guests · ${e.dishes.length} dishes',
+          style: const pw.TextStyle(fontSize: 11, color: _muted)),
+      pw.SizedBox(height: 12),
+      for (final entry in aisles.entries) ...[
+        pw.SizedBox(height: 8),
+        pw.Text(entry.key.toUpperCase(),
+            style: pw.TextStyle(
+                fontSize: 11,
+                letterSpacing: 1,
+                color: _leaf,
+                fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 2),
+        for (final it in entry.value)
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 2, left: 4),
+            child: pw.Row(children: [
+              pw.Text('[ ]  ', style: const pw.TextStyle(fontSize: 11)),
+              pw.Expanded(
+                child: pw.Text(_pdfSafe(it.text),
+                    style: const pw.TextStyle(fontSize: 11, color: _ink)),
+              ),
+              pw.Text(it.from,
+                  style: const pw.TextStyle(fontSize: 9, color: _muted)),
+            ]),
+          ),
+      ],
+    ],
+  ));
+  final dir = await getTemporaryDirectory();
+  final f = File('${dir.path}/event_shopping.pdf');
+  await f.writeAsBytes(await doc.save());
+  await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
+      subject: '${e.name} — shopping list');
+}

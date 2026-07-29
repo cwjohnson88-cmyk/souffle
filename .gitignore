@@ -1,0 +1,18 @@
+# Flutter / Dart build artifacts (regenerated)
+**/build/
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/ephemeral/
+.packages
+.pub-cache/
+.pub/
+
+# IDE / editor
+.idea/
+*.iml
+.vscode/
+
+# OS junk
+.DS_Store
+Thumbs.db
