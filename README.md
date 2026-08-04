@@ -29,6 +29,23 @@ flutter build apk --release --dart-define=GEMINI_KEY=your_key_here
 Client builds should be made *without* that flag, so each client spends
 their own quota.
 
+## Building on a Mac (iOS / macOS)
+
+The `ios/` and `macos/` folders are scaffolded and committed, with the
+bundle id `com.practicalpath.souffle`, the display name and the app icons
+already set. On the Mac:
+
+```bash
+git clone https://github.com/cwjohnson88-cmyk/souffle.git
+cd souffle/app
+flutter pub get
+open ios/Runner.xcworkspace     # set your signing team, then Product > Archive
+flutter build macos             # or open macos/Runner.xcworkspace
+```
+
+Signing is the only thing that must be done on the Mac - Xcode needs an
+Apple Developer team selected under Runner > Signing & Capabilities.
+
 ## Before release
 
 - Release signing: `android/app/build.gradle.kts` still points the release
