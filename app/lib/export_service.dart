@@ -446,6 +446,25 @@ pw.Widget _docFooter(pw.Context ctx, String left) => pw.Padding(
           ]),
     );
 
+
+/// Every course actually present on the event, canonical ones in their proper
+/// order first, then anything custom in the order it appears.
+///
+/// The documents used to iterate the canonical list alone, so a dish on a
+/// course outside it — a tasting-menu preset, or any course the user named
+/// themselves — was silently dropped from the client's proposal and from the
+/// kitchen's run sheet.
+List<String> _coursesOf(CateringEvent e) {
+  final present = <String>[];
+  for (final d in e.dishes) {
+    if (d.course.isNotEmpty && !present.contains(d.course)) present.add(d.course);
+  }
+  return [
+    ...CateringEvent.courses.where(present.contains),
+    ...present.where((c) => !CateringEvent.courses.contains(c)),
+  ];
+}
+
 /// A client-facing proposal PDF for a catering event: the menu by course and
 /// the pricing.
 Future<String?> exportEventProposal(CateringEvent e) async {
@@ -474,7 +493,7 @@ build: (ctx) => [
       pw.SizedBox(height: 12),
       _pdfHeading('MENU'),
       pw.SizedBox(height: 6),
-      for (final course in CateringEvent.courses)
+      for (final course in _coursesOf(e))
         if (e.dishesInCourse(course).isNotEmpty) ...[
           pw.SizedBox(height: 8),
           pw.Text(course,
@@ -781,7 +800,7 @@ build: (ctx) => [
       pw.SizedBox(height: 10),
       _pdfHeading('MENU'),
       pw.SizedBox(height: 2),
-      for (final course in CateringEvent.courses)
+      for (final course in _coursesOf(e))
         if (e.dishesInCourse(course).isNotEmpty) ...[
           pw.SizedBox(height: 4),
           pw.Text(course,
