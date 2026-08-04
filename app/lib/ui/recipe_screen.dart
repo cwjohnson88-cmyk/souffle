@@ -549,7 +549,7 @@ class _Cost extends StatefulWidget {
 }
 
 class _CostState extends State<_Cost> {
-  static String _money(double v) => '\$${v.toStringAsFixed(2)}';
+  static String _money(double v) => money(v, cents: true);
 
   Future<void> _edit() async {
     final ctrl = TextEditingController(

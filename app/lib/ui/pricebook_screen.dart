@@ -5,7 +5,8 @@ import '../format.dart';
 import '../models.dart';
 import '../store.dart';
 
-String _money(double v) => '\$${v.toStringAsFixed(2)}';
+/// Delegates to the shared formatter so negatives read "-$350", not "$-350".
+String _money(double v) => money(v, cents: true);
 
 /// Ingredient price book — what you pay per unit, kept current so recipe &
 /// event food costs stay accurate.

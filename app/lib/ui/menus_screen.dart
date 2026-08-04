@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../brand.dart';
+import '../format.dart';
 import '../export_service.dart';
 import '../models.dart';
 import '../store.dart';
@@ -8,7 +9,8 @@ import 'recipe_screen.dart';
 import 'recipe_picker.dart';
 import 'widgets.dart';
 
-String _money(double v) => '\$${v.toStringAsFixed(v == v.roundToDouble() ? 0 : 2)}';
+/// Delegates to the shared formatter so negatives read "-$350", not "$-350".
+String _money(double v) => money(v);
 
 /// Menus — reusable tasting / prix-fixe / seasonal menus you design once and
 /// apply to catering events.

@@ -270,7 +270,22 @@ pw.Widget _pdfHeading(String text) => pw.Text(text,
         color: _leaf,
         fontWeight: pw.FontWeight.bold));
 
-String _money(double v) => '\$${v.toStringAsFixed(v == v.roundToDouble() ? 0 : 2)}';
+/// Money for the PDFs. Negatives read "-$350" — a client-facing invoice
+/// showing "$-2250" for their deposit looks like a typo.
+String _money(double v) {
+  final neg = v < 0;
+  final a = neg ? -v : v;
+  final s = a.toStringAsFixed(a == a.roundToDouble() ? 0 : 2);
+  final dot = s.indexOf('.');
+  final whole = dot < 0 ? s : s.substring(0, dot);
+  final rest = dot < 0 ? '' : s.substring(dot);
+  final b = StringBuffer();
+  for (var i = 0; i < whole.length; i++) {
+    if (i > 0 && (whole.length - i) % 3 == 0) b.write(',');
+    b.write(whole[i]);
+  }
+  return '${neg ? '-' : ''}\$$b$rest';
+}
 
 /// The PDF base font (Helvetica) only covers Latin-1, so unicode fraction and
 /// dash glyphs render as tofu. Convert them to ASCII for any recipe text that

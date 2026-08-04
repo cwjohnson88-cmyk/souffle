@@ -11,7 +11,8 @@ import 'recipe_picker.dart';
 import 'recipe_screen.dart';
 import 'widgets.dart';
 
-String _money(double v) => '\$${v.toStringAsFixed(v == v.roundToDouble() ? 0 : 2)}';
+/// Delegates to the shared formatter so negatives read "-$350", not "$-350".
+String _money(double v) => money(v);
 String _num(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
@@ -79,7 +80,7 @@ class EventsScreen extends StatelessWidget {
             style: const TextStyle(fontFamily: 'Georgia', fontSize: 17)),
         subtitle: Text(
             [
-              if (e.date.isNotEmpty) e.date,
+              if (e.date.isNotEmpty) prettyDate(e.date),
               '${e.guests} guests',
               '${e.dishes.length} ${e.dishes.length == 1 ? "dish" : "dishes"}'
             ].join(' · '),
@@ -914,7 +915,7 @@ class EventDetailScreen extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
                 [
-                  if (e.date.isNotEmpty) e.date,
+                  if (e.date.isNotEmpty) prettyDate(e.date),
                   if (e.client.isNotEmpty) e.client,
                   if (e.venue.isNotEmpty) e.venue,
                 ].join('  ·  '),
@@ -1690,7 +1691,7 @@ class _EventEditSheetState extends State<_EventEditSheet> {
                     child: Row(children: [
                       Icon(Icons.event, size: 18, color: Brand.leaf),
                       const SizedBox(width: 10),
-                      Text(_date.isEmpty ? 'Pick a date' : _date,
+                      Text(_date.isEmpty ? 'Pick a date' : prettyDate(_date),
                           style: TextStyle(
                               color: _date.isEmpty ? Brand.muted : Brand.ink)),
                     ]),
