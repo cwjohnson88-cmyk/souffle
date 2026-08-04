@@ -94,7 +94,7 @@ class _HomeShellState extends State<HomeShell> {
           return Scaffold(
             body: Row(children: [
               _sidebar(),
-              Container(width: 1, color: Brand.rule),
+              Container(width: 1, color: Brand.leafFill),
               Expanded(child: IndexedStack(index: _tab, children: screens)),
             ]),
           );
@@ -138,7 +138,9 @@ class _HomeShellState extends State<HomeShell> {
   /// The desktop left navigation sidebar: wordmark on top, destinations below.
   Widget _sidebar() => Container(
         width: 214,
-        color: Brand.paper,
+        // Leaf is the sidebar ground per the palette - the same value in both
+        // themes, so this pane stays dark even in the light theme.
+        color: Brand.leafFill,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -146,7 +148,7 @@ class _HomeShellState extends State<HomeShell> {
               padding: const EdgeInsets.fromLTRB(22, 26, 20, 22),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Brand.wordmark(size: 19, tagline: false),
+                child: Brand.wordmark(size: 19, tagline: false, onDark: true),
               ),
             ),
             for (var i = 0; i < _navItems.length; i++)
@@ -161,7 +163,8 @@ class _HomeShellState extends State<HomeShell> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       child: Material(
-        color: on ? Brand.gold.withValues(alpha: 0.16) : Colors.transparent,
+        // Selected item is a brass fill; its label takes the ink ground.
+        color: on ? Brand.brass : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
@@ -170,14 +173,18 @@ class _HomeShellState extends State<HomeShell> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(children: [
               Icon(on ? sel : icon,
-                  size: 20, color: on ? Brand.wordGold : Brand.muted),
+                  size: 20,
+                  color: on
+                      ? Brand.onFill(Brand.brass)
+                      : const Color(0xFFC9CCBB)),
               const SizedBox(width: 14),
               Text(label,
                   style: TextStyle(
                       fontSize: 14.5,
                       fontFamily: Brand.displayFace,
-                      fontWeight: on ? FontWeight.w600 : FontWeight.w500,
-                      color: on ? Brand.ink : Brand.inkSoft)),
+                      color: on
+                          ? Brand.onFill(Brand.brass)
+                          : const Color(0xFFE8E4D6))),
             ]),
           ),
         ),

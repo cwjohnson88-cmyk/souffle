@@ -11,8 +11,15 @@ import 'new_recipe.dart';
 
 /// Recipes tab — the user's cookbook. Search, Saved, and Books are one tap
 /// away in the app bar; the "+" adds a recipe five ways.
-class RecipesScreen extends StatelessWidget {
+class RecipesScreen extends StatefulWidget {
   const RecipesScreen({super.key});
+  @override
+  State<RecipesScreen> createState() => _RecipesScreenState();
+}
+
+class _RecipesScreenState extends State<RecipesScreen> {
+  /// null = show everything, grouped by category.
+  String? _filter;
 
   void _create(BuildContext context) => showNewRecipeSheet(context);
 
@@ -58,18 +65,80 @@ class RecipesScreen extends StatelessWidget {
           if (recipes.isEmpty) return _empty(context);
           final resume =
               store.bookmark != null ? store.byId(store.bookmark!) : null;
+          final cats = store.categoriesInUse;
+          // A filter is only worth showing once there is more than one group.
+          final showFilter = cats.length > 1;
+          if (_filter != null && !cats.contains(_filter)) _filter = null;
+
+          if (_filter != null) {
+            final list = store.recipesInCategory(_filter!);
+            return ListView(
+              padding: const EdgeInsets.only(bottom: 96),
+              children: [
+                if (showFilter) _categoryBar(cats),
+                for (var i = 0; i < list.length; i++)
+                  RecipeTile(list, i, swipeList: list),
+              ],
+            );
+          }
+
           return ListView(
             padding: const EdgeInsets.only(bottom: 96),
             children: [
               if (resume != null) _ResumeCard(resume),
-              for (var i = 0; i < recipes.length; i++)
-                RecipeTile(recipes, i, swipeList: recipes),
+              if (showFilter) _categoryBar(cats),
+              // Grouped by dish type, so a long cookbook stays navigable.
+              if (showFilter)
+                for (final c in cats) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 2),
+                    child: Text(c.toUpperCase(), style: Brand.eyebrow),
+                  ),
+                  for (var i = 0; i < store.recipesInCategory(c).length; i++)
+                    RecipeTile(store.recipesInCategory(c), i,
+                        swipeList: store.recipesInCategory(c)),
+                ]
+              else
+                for (var i = 0; i < recipes.length; i++)
+                  RecipeTile(recipes, i, swipeList: recipes),
             ],
           );
         },
       ),
     );
   }
+
+  /// Category filter. "All" returns to the grouped view.
+  Widget _categoryBar(List<String> cats) => SizedBox(
+        height: 46,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          children: [
+            _chip('All', _filter == null, () => setState(() => _filter = null)),
+            for (final c in cats)
+              _chip(c, _filter == c, () => setState(() => _filter = c)),
+          ],
+        ),
+      );
+
+  Widget _chip(String label, bool on, VoidCallback onTap) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        child: ChoiceChip(
+          label: Text(label),
+          selected: on,
+          showCheckmark: false,
+          onSelected: (_) => onTap(),
+          backgroundColor: Brand.wash,
+          selectedColor: Brand.leafFill,
+          side: BorderSide(color: on ? Brand.leafFill : Brand.rule),
+          labelStyle: TextStyle(
+              fontSize: 12.5,
+              fontFamily: Brand.displayFace,
+              letterSpacing: 0.3,
+              color: on ? Brand.onFill(Brand.leafFill) : Brand.inkSoft),
+        ),
+      );
 
   Widget _empty(BuildContext context) => Center(
         child: Padding(

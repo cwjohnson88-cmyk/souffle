@@ -49,6 +49,7 @@ class Recipe {
   List<IngredientGroup> groups;
   List<MethodStep> method;
   List<String> tools;
+  String category; // dish type: Soup, Dessert, Beverage... ('' = uncategorised)
   String notes;
   List<String> photos; // dish photos (file paths); first = cover
   List<String> menuPhotos; // menu keepsakes
@@ -70,6 +71,7 @@ class Recipe {
     List<IngredientGroup>? groups,
     List<MethodStep>? method,
     List<String>? tools,
+    this.category = '',
     this.notes = '',
     List<String>? photos,
     List<String>? menuPhotos,
@@ -83,6 +85,15 @@ class Recipe {
         menuPhotos = menuPhotos ?? [],
         tags = tags ?? [],
         nutrition = nutrition ?? {};
+
+  /// The dish types offered in the picker. A recipe may also carry any
+  /// custom category the user typed — this list is the starting point, not a
+  /// closed set.
+  static const categories = [
+    'Canape', 'Starter', 'Soup', 'Salad', 'Main', 'Side', 'Grill', 'Fried',
+    'Pasta & rice', 'Bread', 'Sauce & condiment', 'Dessert', 'Beverage',
+    'Breakfast', 'Preserve',
+  ];
 
   String? get coverPhoto => photos.isNotEmpty ? photos.first : null;
   int get ingredientCount => groups.fold(0, (n, g) => n + g.items.length);
@@ -101,6 +112,7 @@ class Recipe {
         'groups': groups.map((e) => e.toJson()).toList(),
         'method': method.map((e) => e.toJson()).toList(),
         if (tools.isNotEmpty) 'tools': tools,
+        if (category.isNotEmpty) 'category': category,
         'notes': notes,
         if (photos.isNotEmpty) 'photos': photos,
         if (menuPhotos.isNotEmpty) 'menuPhotos': menuPhotos,
@@ -127,6 +139,7 @@ class Recipe {
             .map((e) => MethodStep.fromJson(e as Map))
             .toList(),
         tools: (j['tools'] as List?)?.cast<String>().toList() ?? [],
+        category: j['category'] as String? ?? '',
         notes: j['notes'] as String? ?? '',
         photos: (j['photos'] as List?)?.cast<String>().toList() ?? [],
         menuPhotos: (j['menuPhotos'] as List?)?.cast<String>().toList() ?? [],

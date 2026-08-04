@@ -191,7 +191,11 @@ class Brand {
   /// sits optically centred between them.
   ///
   /// The mark never scales with the user's font-size setting — it is a logo.
-  static Widget wordmark({double size = 22, bool tagline = true}) {
+  /// [onDark] forces the light-on-dark brass — for the desktop sidebar, which
+  /// is always the deep green ground even when the app is in light theme.
+  static Widget wordmark(
+      {double size = 22, bool tagline = true, bool onDark = false}) {
+    final markColor = onDark ? const Color(0xFFD6B265) : wordGold;
     final track = size >= 24 ? 0.26 : 0.20;
     final ls = size * track;
     final style = TextStyle(
@@ -199,7 +203,7 @@ class Brand {
       fontSize: size,
       letterSpacing: ls,
       height: 1.0,
-      color: wordGold,
+      color: markColor,
     );
     // Measure so the rules match the tracked word exactly.
     final tp = TextPainter(
@@ -215,7 +219,7 @@ class Brand {
     final gap = size * 0.30;
 
     Widget hairline() => SizedBox(
-        width: wordWidth, height: hair, child: ColoredBox(color: wordGold));
+        width: wordWidth, height: hair, child: ColoredBox(color: markColor));
 
     return Column(mainAxisSize: MainAxisSize.min, children: [
       hairline(),

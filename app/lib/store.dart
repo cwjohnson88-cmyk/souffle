@@ -211,6 +211,26 @@ class Store extends ChangeNotifier {
     return null;
   }
 
+  /// Every dish category in play: the standard list, plus any custom ones the
+  /// user has typed, plus a bucket for uncategorised recipes.
+  List<String> get categoriesInUse {
+    final used = <String>{
+      for (final r in recipes)
+        if (r.category.isNotEmpty) r.category
+    };
+    final custom = used.where((c) => !Recipe.categories.contains(c)).toList()
+      ..sort();
+    return [
+      ...Recipe.categories.where(used.contains),
+      ...custom,
+      if (recipes.any((r) => r.category.isEmpty)) 'Uncategorised',
+    ];
+  }
+
+  List<Recipe> recipesInCategory(String c) => recipesByNewest
+      .where((r) => c == 'Uncategorised' ? r.category.isEmpty : r.category == c)
+      .toList();
+
   /// Distinct tags across all recipes, most-used first.
   List<String> get allTags {
     final counts = <String, int>{};

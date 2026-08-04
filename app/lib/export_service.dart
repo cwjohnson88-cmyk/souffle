@@ -5,14 +5,17 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
+import 'format.dart';
 import 'image_pick.dart';
 import 'models.dart';
 import 'store.dart';
 
-const PdfColor _leaf = PdfColor.fromInt(0xFF2E4A33);
-const PdfColor _gold = PdfColor.fromInt(0xFF9A7A1E);
-const PdfColor _ink = PdfColor.fromInt(0xFF1C1F1B);
-const PdfColor _muted = PdfColor.fromInt(0xFF71756C);
+// The Cellar palette, matching the app.
+const PdfColor _leaf = PdfColor.fromInt(0xFF1B3021);
+const PdfColor _gold = PdfColor.fromInt(0xFF8A6A2E); // word brass
+const PdfColor _brass = PdfColor.fromInt(0xFFB08D3F); // rules
+const PdfColor _ink = PdfColor.fromInt(0xFF1B211C);
+const PdfColor _muted = PdfColor.fromInt(0xFF5C6157);
 
 /// Reveal a saved file in the OS file manager (desktop only, best-effort).
 Future<void> revealInFolder(String path) async {
@@ -129,7 +132,7 @@ Future<String?> exportPdf() async {
                   color: _gold,
                   fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 8),
-          pw.Text('composed to perfection',
+          pw.Text('compose to perfection',
               style: pw.TextStyle(
                   fontSize: 15, color: _leaf, fontStyle: pw.FontStyle.italic)),
           pw.SizedBox(height: 24),
@@ -263,12 +266,18 @@ Future<String?> exportPdf() async {
   return _deliver(f, 'My Soufflé cookbook', 'souffle_cookbook.pdf');
 }
 
-pw.Widget _pdfHeading(String text) => pw.Text(text,
-    style: pw.TextStyle(
-        fontSize: 11,
-        letterSpacing: 1.5,
-        color: _leaf,
-        fontWeight: pw.FontWeight.bold));
+pw.Widget _pdfHeading(String text) => pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pw.Text(text,
+          style: pw.TextStyle(
+              fontSize: 11,
+              letterSpacing: 1.5,
+              color: _leaf,
+              fontWeight: pw.FontWeight.bold)),
+      pw.SizedBox(height: 3),
+      pw.Container(height: 0.6, color: _brass),
+    ]);
 
 /// Money for the PDFs. Negatives read "-$350" — a client-facing invoice
 /// showing "$-2250" for their deposit looks like a typo.
@@ -321,7 +330,7 @@ Future<String?> exportEventProposal(CateringEvent e) async {
       pw.SizedBox(height: 6),
       pw.Text(
           [
-            if (e.date.isNotEmpty) e.date,
+            if (e.date.isNotEmpty) prettyDate(e.date),
             if (e.client.isNotEmpty) e.client,
             if (e.venue.isNotEmpty) e.venue,
             '${e.guests} guests',
@@ -577,7 +586,7 @@ Future<String?> exportEventRunSheet(CateringEvent e) async {
           style: const pw.TextStyle(fontSize: 14, color: _leaf)),
       pw.Text(
           [
-            if (e.date.isNotEmpty) e.date,
+            if (e.date.isNotEmpty) prettyDate(e.date),
             '${e.guests} guests',
             if (e.venue.isNotEmpty) e.venue,
             if (e.client.isNotEmpty) 'Client: ${e.client}',

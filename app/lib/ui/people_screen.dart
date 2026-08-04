@@ -6,9 +6,9 @@ import '../store.dart';
 
 /// Avatar palette for household members.
 const personColors = <Color>[
-  Color(0xFF2E4A33), // leaf
+  Color(0xFF1B3021), // leaf
   Color(0xFFA83A2B), // chili
-  Color(0xFFBE8F1E), // gold
+  Color(0xFFB08D3F), // brass
   Color(0xFF3F6DA5), // blue
   Color(0xFF7A5299), // purple
   Color(0xFF3F8F8B), // teal

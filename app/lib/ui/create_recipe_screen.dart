@@ -27,6 +27,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
   final List<TextEditingController> _steps = [];
   final _tagInput = TextEditingController();
   late int _heat;
+  late String _category;
   late List<String> _tags;
   /// Photos the user removed in this session — deleted from disk only on Save.
   final List<String> _pendingPhotoDeletes = [];
@@ -53,6 +54,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     _headnote = TextEditingController(text: _draft.headnote);
     _notes = TextEditingController(text: _draft.notes);
     _heat = _draft.heat;
+    _category = _draft.category;
     _tags = [..._draft.tags];
     for (final it in _draft.groups.expand((g) => g.items)) {
       _ing.add(TextEditingController(text: it.text));
@@ -90,6 +92,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     _draft.headnote = _headnote.text.trim();
     _draft.notes = _notes.text.trim();
     _draft.heat = _heat;
+    _draft.category = _category;
     _draft.tags = _tags;
     final items = _ing
         .map((c) => c.text.trim())
@@ -125,6 +128,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
           t(_headnote).isNotEmpty ||
           t(_notes).isNotEmpty ||
           _heat != 0 ||
+          _category.isNotEmpty ||
           _tags.isNotEmpty ||
           _ing.any((c) => c.text.trim().isNotEmpty) ||
           _steps.any((c) => c.text.trim().isNotEmpty);
@@ -135,6 +139,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
         t(_headnote) != o.headnote ||
         t(_notes) != o.notes ||
         _heat != o.heat ||
+        _category != o.category ||
         t(_serves) != (o.serves?.toString() ?? '') ||
         t(_prep) != (o.prep?.toString() ?? '') ||
         t(_cook) != (o.cook?.toString() ?? '')) {
@@ -273,6 +278,9 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
             const SizedBox(width: 10),
             Expanded(child: _num(_cook, 'Cook (min)')),
           ]),
+          const SizedBox(height: 18),
+          const SectionLabel('Category'),
+          _categoryPicker(),
           const SizedBox(height: 18),
           const SectionLabel('Heat'),
           _heatPicker(),
@@ -470,6 +478,53 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     ]);
   }
 
+  /// Dish type. The standard list plus anything the user has typed before,
+  /// and an option to name a new one — the list is a starting point, not a
+  /// closed set.
+  Widget _categoryPicker() {
+    final options = <String>{
+      ...Recipe.categories,
+      ...store.recipes.map((r) => r.category).where((c) => c.isNotEmpty),
+      if (_category.isNotEmpty) _category,
+    }.toList();
+    return Row(children: [
+      Expanded(
+        child: DropdownButtonFormField<String>(
+          initialValue: _category.isEmpty ? null : _category,
+          isExpanded: true,
+          decoration: InputDecoration(
+            hintText: 'Choose a category',
+            filled: true,
+            fillColor: Brand.wash,
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none),
+          ),
+          items: [
+            const DropdownMenuItem(value: '', child: Text('Uncategorised')),
+            for (final c in options)
+              DropdownMenuItem(value: c, child: Text(c)),
+          ],
+          onChanged: (v) => setState(() => _category = v ?? ''),
+        ),
+      ),
+      const SizedBox(width: 8),
+      IconButton(
+        tooltip: 'Add your own category',
+        icon: Icon(Icons.add_circle_outline, color: Brand.leaf),
+        onPressed: _newCategory,
+      ),
+    ]);
+  }
+
+  Future<void> _newCategory() async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => const _CategoryDialog(),
+    );
+    if (name != null && name.isNotEmpty) setState(() => _category = name);
+  }
+
   Widget _heatPicker() {
     return Row(children: [
       for (var i = 0; i < 5; i++)
@@ -556,4 +611,48 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
       ),
     ]);
   }
+}
+
+
+/// "Name your own category" — a StatefulWidget so the controller is disposed
+/// by the framework, never after an await on the dialog.
+class _CategoryDialog extends StatefulWidget {
+  const _CategoryDialog();
+  @override
+  State<_CategoryDialog> createState() => _CategoryDialogState();
+}
+
+class _CategoryDialogState extends State<_CategoryDialog> {
+  final _c = TextEditingController();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        backgroundColor: Brand.paper,
+        title: const Text('New category',
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 19)),
+        content: TextField(
+          controller: _c,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+              labelText: 'Category', hintText: 'e.g. Dim sum, Mezze, Braise'),
+          onSubmitted: (v) => Navigator.pop(context, v.trim()),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Cancel', style: TextStyle(color: Brand.muted))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
+            onPressed: () => Navigator.pop(context, _c.text.trim()),
+            child: const Text('Add'),
+          ),
+        ],
+      );
 }

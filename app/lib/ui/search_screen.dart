@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../brand.dart';
+import '../format.dart';
 import '../models.dart';
 import '../repo.dart';
 import '../store.dart';
@@ -141,7 +142,7 @@ class _SearchScreenState extends State<SearchScreen> {
             style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 16)),
         subtitle: Text(
             [
-              if (e.date.isNotEmpty) e.date,
+              if (e.date.isNotEmpty) prettyDate(e.date),
               '${e.guests} guests',
               if (e.client.isNotEmpty) e.client,
             ].join(' · '),

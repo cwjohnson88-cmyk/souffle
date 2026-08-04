@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../brand.dart';
+import '../format.dart';
 import '../models.dart';
 import '../store.dart';
 import 'widgets.dart';
@@ -224,7 +225,7 @@ class HomeScreen extends StatelessWidget {
                     style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 16)),
                 subtitle: Text(
                     [
-                      if (e.date.isNotEmpty) e.date,
+                      if (e.date.isNotEmpty) prettyDate(e.date),
                       '${e.guests} guests',
                       '${e.dishes.length} dishes'
                     ].join(' · '),
