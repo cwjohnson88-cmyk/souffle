@@ -230,7 +230,7 @@ class MoreScreen extends StatelessWidget {
       messenger.showSnackBar(SnackBar(content: Text('Restored $summary')));
     } catch (e) {
       messenger.showSnackBar(const SnackBar(
-          content: Text("That didn't look like a Tastebook backup")));
+          content: Text("That didn't look like a Soufflé backup")));
     }
   }
 

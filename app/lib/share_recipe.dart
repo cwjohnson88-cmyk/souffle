@@ -53,7 +53,7 @@ String buildShareText(Recipe r) {
   }
 
   b.writeln();
-  b.writeln('— made with Tastebook');
+  b.writeln('— made with Soufflé');
   return b.toString();
 }
 

@@ -1,4 +1,4 @@
-// User-created recipe model for Tastebook. Everything is editable and
+// User-created recipe model for Soufflé. Everything is editable and
 // round-trips to JSON for local persistence.
 
 class Ingredient {

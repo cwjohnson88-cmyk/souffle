@@ -73,7 +73,7 @@ class Store extends ChangeNotifier {
       body();
     } catch (e) {
       loadErrors.add(label);
-      debugPrint('Tastebook: could not load $label — $e');
+      debugPrint('Souffle: could not load $label — $e');
     }
   }
 

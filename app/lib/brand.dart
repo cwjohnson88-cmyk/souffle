@@ -54,14 +54,14 @@ class Brand {
   static Color get wordGold =>
       dark ? const Color(0xFFE6C05E) : const Color(0xFF9A7A1E);
 
-  /// The "Hungry for Thailand" wordmark, in the book's Fraunces display serif
-  /// with the Thai sub-title beneath. Used on the home header (and later the
+  /// The Soufflé wordmark, in the book's Fraunces display serif with the
+  /// tagline beneath. Used on the home header (and later the
   /// splash). [size] drives the Latin cap height; the Thai scales with it.
-  static Widget wordmark({double size = 22, bool thai = true}) {
+  static Widget wordmark({double size = 22, bool tagline = true}) {
     final g = wordGold;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Text(
-        'Tastebook',
+        'Soufflé',
         textAlign: TextAlign.center,
         style: TextStyle(
           fontFamily: 'Fraunces',
@@ -76,10 +76,10 @@ class Brand {
           color: g,
         ),
       ),
-      if (thai) ...[
+      if (tagline) ...[
         SizedBox(height: size * 0.14),
         Text(
-          'food, remembered',
+          'composed to perfection',
           textAlign: TextAlign.center,
           style: TextStyle(
               color: leaf,

@@ -123,7 +123,7 @@ Future<Recipe> importRecipeFromUrl(String url) async {
   try {
     page = await http.get(uri, headers: {
       'User-Agent':
-          'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Tastebook/1.0',
+          'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Souffle/1.0',
       'Accept': 'text/html',
     }).timeout(const Duration(seconds: 30));
   } catch (e) {

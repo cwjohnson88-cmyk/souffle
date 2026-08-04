@@ -47,6 +47,6 @@ class Repo {
   // string-table helpers (heat words etc.)
   String heatWord(int n) => (strings['heat'] as Map?)?['$n'] as String? ?? '';
 
-  /// No Thai gloss in Tastebook — kept so the shopping screen still compiles.
+  /// No Thai gloss in Soufflé — kept so the shopping screen still compiles.
   ({String name, String amount})? ingredientThai(String text) => null;
 }

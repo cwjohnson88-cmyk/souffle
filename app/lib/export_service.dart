@@ -33,7 +33,7 @@ Future<void> revealInFolder(String path) async {
 String _slug(String s) {
   final t = s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')
       .replaceAll(RegExp(r'^_+|_+$'), '');
-  return t.isEmpty ? 'tastebook' : (t.length > 40 ? t.substring(0, 40) : t);
+  return t.isEmpty ? 'souffle' : (t.length > 40 ? t.substring(0, 40) : t);
 }
 
 /// Hand a finished file to the user.
@@ -64,15 +64,15 @@ Future<String?> _deliver(File f, String subject, String fileName) async {
 /// Returns the saved path on desktop, null on mobile.
 Future<String?> exportJson() async {
   final data = const JsonEncoder.withIndent('  ').convert({
-    'app': 'Tastebook',
+    'app': 'Soufflé',
     'version': 2,
     'exported': DateTime.now().toIso8601String(),
     ...store.exportAll(),
   });
   final dir = await getTemporaryDirectory();
-  final f = File('${dir.path}/tastebook_backup.json');
+  final f = File('${dir.path}/souffle_backup.json');
   await f.writeAsString(data);
-  return _deliver(f, 'Tastebook backup', 'tastebook_backup.json');
+  return _deliver(f, 'Soufflé backup', 'souffle_backup.json');
 }
 
 /// Merge a previously-exported backup back in. Records with an id we already
@@ -84,7 +84,7 @@ Map<String, int> importJson(String jsonStr) {
       data['events'] == null &&
       data['clients'] == null &&
       data['products'] == null) {
-    throw const FormatException('That file is not a Tastebook backup');
+    throw const FormatException('That file is not a Soufflé backup');
   }
   return store.importAll(data);
 }
@@ -113,7 +113,7 @@ Future<Map<String, int>?> restoreFromBackup() async {
 
 /// Export the cookbook as a printable PDF and open the share sheet.
 Future<String?> exportPdf() async {
-  final doc = pw.Document(title: 'My Tastebook');
+  final doc = pw.Document(title: 'My Soufflé');
   final recipes = store.recipesByNewest;
 
   // Cover page.
@@ -129,14 +129,14 @@ Future<String?> exportPdf() async {
                   color: _gold,
                   fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 8),
-          pw.Text('food, remembered',
+          pw.Text('composed to perfection',
               style: pw.TextStyle(
                   fontSize: 15, color: _leaf, fontStyle: pw.FontStyle.italic)),
           pw.SizedBox(height: 24),
           pw.Text('${recipes.length} recipes',
               style: const pw.TextStyle(fontSize: 13, color: _muted)),
           pw.SizedBox(height: 40),
-          pw.Text('Made with Tastebook',
+          pw.Text('Made with Soufflé',
               style: const pw.TextStyle(fontSize: 10, color: _muted)),
         ],
       ),
@@ -258,9 +258,9 @@ Future<String?> exportPdf() async {
   }
 
   final dir = await getTemporaryDirectory();
-  final f = File('${dir.path}/tastebook_cookbook.pdf');
+  final f = File('${dir.path}/souffle_cookbook.pdf');
   await f.writeAsBytes(await doc.save());
-  return _deliver(f, 'My Tastebook cookbook', 'tastebook_cookbook.pdf');
+  return _deliver(f, 'My Soufflé cookbook', 'souffle_cookbook.pdf');
 }
 
 pw.Widget _pdfHeading(String text) => pw.Text(text,
@@ -365,7 +365,7 @@ Future<String?> exportEventProposal(CateringEvent e) async {
             style: const pw.TextStyle(fontSize: 11, color: _ink, lineSpacing: 3)),
       ],
       pw.SizedBox(height: 30),
-      pw.Text('Prepared with Tastebook',
+      pw.Text('Prepared with Soufflé',
           style: const pw.TextStyle(fontSize: 9, color: _muted)),
     ],
   ));
@@ -389,7 +389,7 @@ Future<String?> exportEventInvoice(CateringEvent e) async {
             pw.Text('INVOICE',
                 style: pw.TextStyle(
                     fontSize: 26, color: _ink, fontWeight: pw.FontWeight.bold)),
-            pw.Text('Tastebook', style: const pw.TextStyle(color: _muted)),
+            pw.Text('Soufflé', style: const pw.TextStyle(color: _muted)),
           ]),
       pw.SizedBox(height: 4),
       pw.Text(e.name, style: const pw.TextStyle(fontSize: 14, color: _leaf)),

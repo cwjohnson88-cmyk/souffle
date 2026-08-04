@@ -27,7 +27,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(60, 40);
   Win32Window::Size size(1180, 800);
-  if (!window.Create(L"Tastebook", origin, size)) {
+  if (!window.Create(L"Souffl\u00E9", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

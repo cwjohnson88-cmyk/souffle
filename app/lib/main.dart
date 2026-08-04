@@ -14,11 +14,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Repo.I.load();
   await store.load();
-  runApp(const TastebookApp());
+  runApp(const SouffleApp());
 }
 
-class TastebookApp extends StatelessWidget {
-  const TastebookApp({super.key});
+class SouffleApp extends StatelessWidget {
+  const SouffleApp({super.key});
   @override
   Widget build(BuildContext context) {
     // Rebuild the whole app when theme mode or font scale changes.
@@ -35,7 +35,7 @@ class TastebookApp extends StatelessWidget {
         Widget home = SplashScreen(next: shell);
         if (Platform.isWindows) home = ExcludeSemantics(child: home);
         return MaterialApp(
-          title: 'Tastebook',
+          title: 'Soufflé',
           debugShowCheckedModeBanner: false,
           theme: Brand.themeFor(dark),
           // App-wide font scaling — proportional, no distortion. The app is
@@ -146,7 +146,7 @@ class _HomeShellState extends State<HomeShell> {
               padding: const EdgeInsets.fromLTRB(22, 26, 20, 22),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Brand.wordmark(size: 19, thai: false),
+                child: Brand.wordmark(size: 19, tagline: false),
               ),
             ),
             for (var i = 0; i < _navItems.length; i++)

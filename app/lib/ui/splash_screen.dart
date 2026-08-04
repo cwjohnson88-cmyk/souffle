@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../brand.dart';
 
-/// The opening splash: the Tastebook wordmark on the brand background, then a
+/// The opening splash: the Soufflé wordmark on the brand background, then a
 /// soft fade into the app. The app ([next]) is built underneath from the first
 /// frame and the splash is an overlay whose opacity eases 1 → 0 (pure crossfade,
 /// nothing reflows).
