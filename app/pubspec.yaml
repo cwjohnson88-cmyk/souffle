@@ -54,3 +54,5 @@ flutter:
           weight: 600
   assets:
     - assets/data/strings.json
+    - assets/icon/
+    - fonts/

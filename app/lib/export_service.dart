@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -271,8 +273,8 @@ pw.Widget _pdfHeading(String text) => pw.Column(
     children: [
       pw.Text(text,
           style: pw.TextStyle(
-              fontSize: 11,
-              letterSpacing: 1.5,
+              fontSize: _ptLabel,
+              letterSpacing: 1.8,
               color: _leaf,
               fontWeight: pw.FontWeight.bold)),
       pw.SizedBox(height: 3),
@@ -316,14 +318,146 @@ String _pdfSafe(String s) {
   return out.replaceAll('—', '-').replaceAll('–', '-');
 }
 
+
+// ---------------------------------------------------------------- documents
+//
+// The document system, per the design package: US Letter, Marcellus for
+// display and Spectral for text (both embedded so the PDFs read the same
+// anywhere), and margins that differ by document on purpose.
+//
+// Point sizes sit below the 12pt print convention deliberately - these are
+// working documents with a lot on a page, and the leading is opened to
+// compensate.
+const double _inch = 72;
+const double _ptBody = 11.25;   // body and table content
+const double _ptDetail = 10.5;  // course descriptions, the allergy line
+const double _ptFine = 9.75;    // terms, payment details, page footers
+const double _ptLabel = 12;     // section labels
+const double _ptColHead = 11;   // run-sheet column headers
+
+/// Which lockup a document leads with. Each document uses a different one.
+enum _Lockup { stacked, horizontal, mark, wordmark }
+
+class _Brand {
+  final pw.Font display, text, italic, bold;
+  final pw.MemoryImage mark;
+  _Brand(this.display, this.text, this.italic, this.bold, this.mark);
+}
+
+_Brand? _brandCache;
+
+Future<_Brand> _brand() async {
+  if (_brandCache != null) return _brandCache!;
+  Future<pw.Font> f(String p) async => pw.Font.ttf(await rootBundle.load(p));
+  final mark = pw.MemoryImage(
+      (await rootBundle.load('assets/icon/ic_full.png')).buffer.asUint8List());
+  return _brandCache = _Brand(
+    await f('fonts/Marcellus-Regular.ttf'),
+    await f('fonts/Spectral-Regular.ttf'),
+    await f('fonts/Spectral-Italic.ttf'),
+    await f('fonts/Spectral-SemiBold.ttf'),
+    mark,
+  );
+}
+
+pw.ThemeData _docTheme(_Brand b) => pw.ThemeData.withFont(
+      base: b.text,
+      bold: b.bold,
+      italic: b.italic,
+    ).copyWith(
+      defaultTextStyle: pw.TextStyle(
+          font: b.text, fontSize: _ptBody, color: _ink, lineSpacing: 2.6),
+    );
+
+/// The wordmark, drawn rather than placed: tracked capitals between two
+/// hairline rules, exactly as on screen.
+pw.Widget _wordmarkPdf(_Brand b,
+    {double size = 20, bool tagline = false, PdfColor color = _gold}) {
+  final track = size * (size >= 24 ? 0.26 : 0.20);
+  // The rule spans the tracked word; the trailing track is trimmed so the
+  // word sits optically centred.
+  final width = size * 0.78 * 7 + track * 6;
+  return pw.Column(mainAxisSize: pw.MainAxisSize.min, children: [
+    pw.Container(width: width, height: math.max(size * 0.70 * 0.016, 0.5),
+        color: color),
+    pw.SizedBox(height: size * 0.30),
+    pw.Text('SOUFFLÉ',
+        style: pw.TextStyle(
+            font: b.display, fontSize: size, letterSpacing: track, color: color)),
+    pw.SizedBox(height: size * 0.30),
+    pw.Container(width: width, height: math.max(size * 0.70 * 0.016, 0.5),
+        color: color),
+    if (tagline) ...[
+      pw.SizedBox(height: size * 0.125),
+      pw.Text('compose to perfection',
+          style: pw.TextStyle(
+              font: b.italic,
+              fontSize: size * 0.40,
+              letterSpacing: size * 0.40 * 0.20,
+              color: _muted)),
+    ],
+  ]);
+}
+
+/// The masthead for a document. Clear space is one cap height all round.
+pw.Widget _lockup(_Brand b, _Lockup kind) {
+  switch (kind) {
+    case _Lockup.stacked:
+      return pw.Center(child: _wordmarkPdf(b, size: 22, tagline: true));
+    case _Lockup.horizontal:
+      return pw.Row(children: [
+        pw.SizedBox(width: 34, height: 34, child: pw.Image(b.mark)),
+        pw.SizedBox(width: 12),
+        pw.Container(width: 0.6, height: 30, color: _brass),
+        pw.SizedBox(width: 12),
+        _wordmarkPdf(b, size: 17),
+      ]);
+    case _Lockup.mark:
+      return pw.Center(
+          child: pw.SizedBox(width: 46, height: 46, child: pw.Image(b.mark)));
+    case _Lockup.wordmark:
+      return _wordmarkPdf(b, size: 15);
+  }
+}
+
+/// US Letter with the margin this document type calls for.
+pw.EdgeInsets _margin(_Lockup kind) {
+  switch (kind) {
+    case _Lockup.stacked:      // proposal
+    case _Lockup.horizontal:   // invoice
+      return const pw.EdgeInsets.all(0.75 * _inch);
+    case _Lockup.mark:         // tasting menu - room for the courses
+      return const pw.EdgeInsets.all(1.0 * _inch);
+    case _Lockup.wordmark:     // run sheet - buy a line of density
+      return const pw.EdgeInsets.all(0.65 * _inch);
+  }
+}
+
+/// A page footer carrying the fine print size.
+pw.Widget _docFooter(pw.Context ctx, String left) => pw.Padding(
+      padding: const pw.EdgeInsets.only(top: 10),
+      child: pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Text(left,
+                style: const pw.TextStyle(fontSize: _ptFine, color: _muted)),
+            pw.Text('${ctx.pageNumber} / ${ctx.pagesCount}',
+                style: const pw.TextStyle(fontSize: _ptFine, color: _muted)),
+          ]),
+    );
+
 /// A client-facing proposal PDF for a catering event: the menu by course and
 /// the pricing.
 Future<String?> exportEventProposal(CateringEvent e) async {
-  final doc = pw.Document(title: e.name);
+  final b = await _brand();
+  final doc = pw.Document(theme: _docTheme(b), title: e.name);
   doc.addPage(pw.MultiPage(
-    pageFormat: PdfPageFormat.a4,
-    margin: const pw.EdgeInsets.all(48),
-    build: (ctx) => [
+    pageFormat: PdfPageFormat.letter,
+    margin: _margin(_Lockup.stacked),
+    footer: (ctx) => _docFooter(ctx, 'Proposal'),
+build: (ctx) => [
+      _lockup(b, _Lockup.stacked),
+      pw.SizedBox(height: 18),
       pw.Text(e.name.isEmpty ? 'Catering Proposal' : e.name,
           style: pw.TextStyle(
               fontSize: 30, color: _gold, fontWeight: pw.FontWeight.bold)),
@@ -401,11 +535,15 @@ Future<String?> exportEventProposal(CateringEvent e) async {
 
 /// A client invoice PDF: the catering charge, payments received, balance due.
 Future<String?> exportEventInvoice(CateringEvent e) async {
-  final doc = pw.Document(title: '${e.name} invoice');
+  final b = await _brand();
+  final doc = pw.Document(theme: _docTheme(b), title: '${e.name} invoice');
   doc.addPage(pw.MultiPage(
-    pageFormat: PdfPageFormat.a4,
-    margin: const pw.EdgeInsets.all(48),
-    build: (ctx) => [
+    pageFormat: PdfPageFormat.letter,
+    margin: _margin(_Lockup.horizontal),
+    footer: (ctx) => _docFooter(ctx, 'Invoice'),
+build: (ctx) => [
+      _lockup(b, _Lockup.horizontal),
+      pw.SizedBox(height: 18),
       pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -476,11 +614,15 @@ pw.Widget _invLine(String label, double value, {bool bold = false, PdfColor? col
 /// descriptions, and prices (or a prix-fixe per-head price). Works as a
 /// restaurant menu or a tasting-menu card.
 Future<String?> exportMenu(Menu m) async {
-  final doc = pw.Document(title: m.name);
+  final b = await _brand();
+  final doc = pw.Document(theme: _docTheme(b), title: m.name);
   doc.addPage(pw.MultiPage(
-    pageFormat: PdfPageFormat.a5,
-    margin: const pw.EdgeInsets.all(40),
-    build: (ctx) => [
+    pageFormat: PdfPageFormat.letter,
+    margin: _margin(_Lockup.mark),
+    footer: (ctx) => _docFooter(ctx, m.name.isEmpty ? 'Menu' : m.name),
+build: (ctx) => [
+      _lockup(b, _Lockup.mark),
+      pw.SizedBox(height: 22),
       pw.Center(
         child: pw.Column(children: [
           pw.Text(m.name.isEmpty ? 'Menu' : m.name,
@@ -565,7 +707,8 @@ pw.Widget _menuLine(Recipe? r, double price) {
 /// A day-of RUN SHEET PDF: the timeline (tasks by phase), staff, and menu —
 /// what the team works off on the day.
 Future<String?> exportEventRunSheet(CateringEvent e) async {
-  final doc = pw.Document(title: '${e.name} run sheet');
+  final b = await _brand();
+  final doc = pw.Document(theme: _docTheme(b), title: '${e.name} run sheet');
   // group tasks by phase in order
   final byPhase = <String, List<EventTask>>{};
   for (final t in e.tasks) {
@@ -576,9 +719,12 @@ Future<String?> exportEventRunSheet(CateringEvent e) async {
   final phaseOrder = [...CateringEvent.taskPhases, 'Other'];
 
   doc.addPage(pw.MultiPage(
-    pageFormat: PdfPageFormat.a4,
-    margin: const pw.EdgeInsets.all(40),
-    build: (ctx) => [
+    pageFormat: PdfPageFormat.letter,
+    margin: _margin(_Lockup.wordmark),
+    footer: (ctx) => _docFooter(ctx, 'Run sheet'),
+build: (ctx) => [
+      _lockup(b, _Lockup.wordmark),
+      pw.SizedBox(height: 18),
       pw.Text('RUN SHEET',
           style: pw.TextStyle(
               fontSize: 24, color: _ink, fontWeight: pw.FontWeight.bold)),
@@ -617,7 +763,7 @@ Future<String?> exportEventRunSheet(CateringEvent e) async {
                 pw.Text(
                     _pdfSafe(store.clientById(e.clientId)!.allergies.join('  -  ')),
                     style: pw.TextStyle(
-                        fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                        fontSize: _ptDetail, fontWeight: pw.FontWeight.bold)),
               ],
             ),
           ),
@@ -663,8 +809,8 @@ Future<String?> exportEventRunSheet(CateringEvent e) async {
             pw.SizedBox(height: 6),
             pw.Text(phase.toUpperCase(),
                 style: pw.TextStyle(
-                    fontSize: 10,
-                    letterSpacing: 1,
+                    fontSize: _ptColHead,
+                    letterSpacing: 1.4,
                     color: _leaf,
                     fontWeight: pw.FontWeight.bold)),
             for (final t in byPhase[phase]!)
