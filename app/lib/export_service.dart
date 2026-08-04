@@ -570,7 +570,25 @@ build: (ctx) => [
             pw.Text('INVOICE',
                 style: pw.TextStyle(
                     fontSize: 26, color: _ink, fontWeight: pw.FontWeight.bold)),
-            pw.Text('Soufflé', style: const pw.TextStyle(color: _muted)),
+            // Billed BY the caterer, not by the software.
+            pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+              pw.Text(
+                  store.bizName.isEmpty ? 'Your business name' : store.bizName,
+                  style: pw.TextStyle(
+                      fontSize: 13,
+                      color: store.bizName.isEmpty ? _muted : _ink,
+                      fontWeight: pw.FontWeight.bold)),
+              if (store.bizAddress.isNotEmpty)
+                pw.Text(_pdfSafe(store.bizAddress),
+                    textAlign: pw.TextAlign.right,
+                    style: const pw.TextStyle(
+                        fontSize: _ptFine, color: _muted)),
+              pw.SizedBox(height: 4),
+              pw.Text('Invoice ${store.issueInvoiceNo(e)}',
+                  style: const pw.TextStyle(fontSize: _ptFine, color: _muted)),
+              pw.Text('Issued ${prettyDate(store.todayIsoLocal())}',
+                  style: const pw.TextStyle(fontSize: _ptFine, color: _muted)),
+            ]),
           ]),
       pw.SizedBox(height: 4),
       pw.Text(e.name, style: const pw.TextStyle(fontSize: 14, color: _leaf)),
@@ -600,6 +618,13 @@ build: (ctx) => [
         _invLine(p.label.isEmpty ? 'Payment' : p.label, -p.amount, color: _leaf),
       pw.Divider(color: _muted),
       _invLine('Balance due', e.balanceDue, bold: true),
+      pw.SizedBox(height: 20),
+      if (store.bizTerms.isNotEmpty) ...[
+        _pdfHeading('TERMS'),
+        pw.SizedBox(height: 4),
+        pw.Text(_pdfSafe(store.bizTerms),
+            style: const pw.TextStyle(fontSize: _ptFine, color: _ink)),
+      ],
       pw.SizedBox(height: 24),
       pw.Text('Thank you!', style: const pw.TextStyle(fontSize: 11, color: _muted)),
     ],

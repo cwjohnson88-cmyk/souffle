@@ -57,6 +57,12 @@ class Store extends ChangeNotifier {
   double bizMonthlyRevenue = 0; // expected monthly sales
   int bizCoversPerMonth = 0; // guests/covers served per month
   double bizTargetProfitPct = 15; // desired net profit %
+  // Who the invoice is FROM. Without these a client receives a document
+  // billed by the software rather than by the caterer.
+  String bizName = '';
+  String bizAddress = '';
+  String bizTerms = 'Payment due within 14 days of the event.';
+  int bizInvoiceSeq = 0; // last invoice number issued
   /// This install's own AI key. Kept out of the binary so a copy of the
   /// app never carries someone else's credentials.
   String aiKey = '';
@@ -176,6 +182,11 @@ class Store extends ChangeNotifier {
     bizMonthlyRevenue = (b['revenue'] as num?)?.toDouble() ?? 0;
     bizCoversPerMonth = (b['covers'] as num?)?.toInt() ?? 0;
     bizTargetProfitPct = (b['targetProfit'] as num?)?.toDouble() ?? 15;
+    bizName = b['name'] as String? ?? '';
+    bizAddress = b['address'] as String? ?? '';
+    bizTerms = b['terms'] as String? ??
+        'Payment due within 14 days of the event.';
+    bizInvoiceSeq = (b['invoiceSeq'] as num?)?.toInt() ?? 0;
     for (final e in (b['overhead'] as List? ?? const [])) {
       try {
         overhead.add(OverheadItem.fromJson(e as Map));
@@ -867,9 +878,35 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setBizDetails({String? name, String? address, String? terms}) {
+    if (name != null) bizName = name.trim();
+    if (address != null) bizAddress = address.trim();
+    if (terms != null) bizTerms = terms.trim();
+    _saveBusiness();
+    notifyListeners();
+  }
+
+  /// Assign this event an invoice number the first time one is exported, then
+  /// keep it forever - a client must not receive two numbers for one job.
+  String issueInvoiceNo(CateringEvent e) {
+    if (e.invoiceNo.isNotEmpty) return e.invoiceNo;
+    bizInvoiceSeq += 1;
+    final yr = (e.date.isNotEmpty ? e.date : todayIsoLocal()).split('-').first;
+    e.invoiceNo = '$yr-${bizInvoiceSeq.toString().padLeft(4, '0')}';
+    _saveBusiness();
+    saveEvent(e);
+    return e.invoiceNo;
+  }
+
+  String todayIsoLocal() => DateTime.now().toIso8601String().split('T').first;
+
   void _saveBusiness() => _p.setString(
       _kBusiness,
       jsonEncode({
+        'name': bizName,
+        'address': bizAddress,
+        'terms': bizTerms,
+        'invoiceSeq': bizInvoiceSeq,
         'revenue': bizMonthlyRevenue,
         'covers': bizCoversPerMonth,
         'targetProfit': bizTargetProfitPct,

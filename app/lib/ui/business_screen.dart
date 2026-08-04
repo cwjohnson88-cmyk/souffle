@@ -123,7 +123,18 @@ class BusinessScreen extends StatelessWidget {
 
   // ---- targets ----
   Widget _targets(BuildContext context) {
-    Widget tile(String label, String value, VoidCallback onTap) => Expanded(
+    Widget detailRow(BuildContext c, String label, String value, VoidCallback tap) =>
+      ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+        title: Text(label,
+            style: TextStyle(color: Brand.muted, fontSize: 12.5)),
+        subtitle: Text(value,
+            style: TextStyle(color: Brand.ink, fontSize: 14.5, height: 1.35)),
+        trailing: Icon(Icons.edit_outlined, size: 18, color: Brand.brassText),
+        onTap: tap,
+      );
+
+  Widget tile(String label, String value, VoidCallback onTap) => Expanded(
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: onTap,
@@ -150,6 +161,24 @@ class BusinessScreen extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(8, 8, 8, 6),
+          child: SectionLabel('Your business'),
+        ),
+        // These print on every client-facing invoice.
+        detailRow(context, 'Business name',
+            store.bizName.isEmpty ? 'Not set — invoices show a placeholder'
+                                  : store.bizName,
+            () => _editText(context, 'Business name', store.bizName,
+                (v) => store.setBizDetails(name: v))),
+        detailRow(context, 'Address / contact',
+            store.bizAddress.isEmpty ? 'Optional' : store.bizAddress,
+            () => _editText(context, 'Address / contact', store.bizAddress,
+                (v) => store.setBizDetails(address: v), lines: 3)),
+        detailRow(context, 'Payment terms', store.bizTerms,
+            () => _editText(context, 'Payment terms', store.bizTerms,
+                (v) => store.setBizDetails(terms: v), lines: 2)),
+        const SizedBox(height: 20),
         const Padding(
           padding: EdgeInsets.fromLTRB(8, 8, 8, 6),
           child: SectionLabel('Targets'),
@@ -396,5 +425,61 @@ class _OverheadSheetState extends State<_OverheadSheet> {
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide.none),
         ),
+      );
+}
+
+
+/// Edit one of the business identity fields. StatefulWidget so the controller
+/// is disposed by the framework, never after an await on the dialog.
+Future<void> _editText(BuildContext context, String label, String initial,
+    void Function(String) onSave, {int lines = 1}) async {
+  final v = await showDialog<String>(
+    context: context,
+    builder: (_) => _TextEditDialog(label: label, initial: initial, lines: lines),
+  );
+  if (v != null) onSave(v);
+}
+
+class _TextEditDialog extends StatefulWidget {
+  final String label, initial;
+  final int lines;
+  const _TextEditDialog(
+      {required this.label, required this.initial, required this.lines});
+  @override
+  State<_TextEditDialog> createState() => _TextEditDialogState();
+}
+
+class _TextEditDialogState extends State<_TextEditDialog> {
+  late final TextEditingController _c =
+      TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        backgroundColor: Brand.paper,
+        title: Text(widget.label,
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 19)),
+        content: TextField(
+          controller: _c,
+          autofocus: true,
+          maxLines: widget.lines,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(border: OutlineInputBorder()),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Cancel', style: TextStyle(color: Brand.muted))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
+            onPressed: () => Navigator.pop(context, _c.text),
+            child: const Text('Save'),
+          ),
+        ],
       );
 }

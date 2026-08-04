@@ -347,7 +347,8 @@ class CateringEvent {
   String id;
   String name;
   String date; // ISO yyyy-MM-dd
-  String depositDue; // ISO yyyy-MM-dd — when the deposit is due (booking calendar)
+  String depositDue;
+  String invoiceNo; // assigned on first invoice export, then fixed // ISO yyyy-MM-dd — when the deposit is due (booking calendar)
   String client;
   String clientId; // links to a Client profile ('' = ad-hoc name only)
   String venue;
@@ -366,6 +367,7 @@ class CateringEvent {
     this.name = '',
     this.date = '',
     this.depositDue = '',
+    this.invoiceNo = '',
     this.client = '',
     this.clientId = '',
     this.venue = '',
@@ -416,6 +418,7 @@ class CateringEvent {
         'name': name,
         'date': date,
         if (depositDue.isNotEmpty) 'depositDue': depositDue,
+        if (invoiceNo.isNotEmpty) 'invoiceNo': invoiceNo,
         if (client.isNotEmpty) 'client': client,
         if (clientId.isNotEmpty) 'clientId': clientId,
         if (venue.isNotEmpty) 'venue': venue,
@@ -436,6 +439,7 @@ class CateringEvent {
         name: j['name'] as String? ?? '',
         date: j['date'] as String? ?? '',
         depositDue: j['depositDue'] as String? ?? '',
+        invoiceNo: j['invoiceNo'] as String? ?? '',
         client: j['client'] as String? ?? '',
         clientId: j['clientId'] as String? ?? '',
         venue: j['venue'] as String? ?? '',
