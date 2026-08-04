@@ -578,7 +578,7 @@ build: (ctx) => [
         pw.Text('Bill to: ${e.client}',
             style: const pw.TextStyle(fontSize: 11, color: _ink)),
       if (e.date.isNotEmpty)
-        pw.Text('Event date: ${e.date}',
+        pw.Text('Event date: ${prettyDate(e.date)}',
             style: const pw.TextStyle(fontSize: 11, color: _muted)),
       pw.Divider(color: _muted),
       pw.SizedBox(height: 6),
