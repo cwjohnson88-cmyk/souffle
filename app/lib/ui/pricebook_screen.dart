@@ -19,10 +19,10 @@ class PriceBookScreen extends StatelessWidget {
       appBar: AppBar(
         centerTitle: false,
         title: const Text('Price Book',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 22)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 22)),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Brand.leaf,
+        backgroundColor: Brand.leafFill,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('Add ingredient'),
@@ -47,13 +47,13 @@ class PriceBookScreen extends StatelessWidget {
             backgroundColor: Brand.wash,
             child: Icon(Icons.sell_outlined, color: Brand.leaf)),
         title: Text(p.name.isEmpty ? 'Unnamed' : p.name,
-            style: const TextStyle(fontFamily: 'Georgia', fontSize: 16)),
+            style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 16)),
         trailing: Text(
             p.unit.isEmpty
                 ? _money(p.price)
                 : '${_money(p.price)} / ${p.unit}',
             style: TextStyle(
-                fontFamily: 'Georgia', fontSize: 15, color: Brand.ink)),
+                fontFamily: Brand.displayFace, fontSize: 15, color: Brand.ink)),
         onTap: () => _edit(context, p),
       );
 
@@ -65,7 +65,7 @@ class PriceBookScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Text('No prices yet',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
             const SizedBox(height: 8),
             Text(
               'Log what you pay for ingredients (per lb, each, dozen…) so your '
@@ -155,7 +155,7 @@ class _PriceEditSheetState extends State<_PriceEditSheet> {
             children: [
               Text(widget.isNew ? 'Add ingredient price' : 'Edit price',
                   style: TextStyle(
-                      fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                      fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
               const SizedBox(height: 14),
               _field(_name, 'Ingredient (e.g. Chicken breast)',
                   autofocus: widget.isNew),
@@ -208,7 +208,7 @@ class _PriceEditSheetState extends State<_PriceEditSheet> {
                   ),
                 const Spacer(),
                 FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+                  style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
                   onPressed: _save,
                   child: const Text('Save'),
                 ),

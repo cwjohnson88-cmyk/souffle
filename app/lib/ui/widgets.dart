@@ -79,7 +79,7 @@ class RecipeTile extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-              fontFamily: 'Georgia', fontSize: 16, fontWeight: FontWeight.w500)),
+              fontFamily: Brand.displayFace, fontSize: 16, fontWeight: FontWeight.w500)),
       subtitle: Text(_sub,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -107,12 +107,9 @@ class SectionLabel extends StatelessWidget {
     Theme.of(context); // re-color on a light/dark toggle
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text.toUpperCase(),
-          style: TextStyle(
-              fontSize: 11,
-              letterSpacing: 1.8,
-              fontWeight: FontWeight.w700,
-              color: Brand.leaf)),
+      // Marcellus 11 caps, track 0.20em, in the brass small-text value —
+      // the package defines #7A5C24 specifically for brass used at this size.
+      child: Text(text.toUpperCase(), style: Brand.eyebrow),
     );
   }
 }

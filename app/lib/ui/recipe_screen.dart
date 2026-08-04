@@ -105,7 +105,7 @@ class _RecipePage extends StatelessWidget {
                     Image.file(File(cover), fit: BoxFit.cover)
                   else
                     Container(
-                      color: Brand.leaf,
+                      color: Brand.leafFill,
                       child: Icon(Icons.restaurant_menu,
                           size: 90, color: Colors.white.withValues(alpha: 0.5)),
                     ),
@@ -211,7 +211,7 @@ class _Body extends StatelessWidget {
         const SizedBox(height: 6),
         Text(r.name.isEmpty ? 'Untitled recipe' : r.name,
             style: const TextStyle(
-                fontFamily: 'Georgia',
+                fontFamily: Brand.displayFace,
                 fontSize: 27,
                 fontWeight: FontWeight.w600,
                 height: 1.05)),
@@ -277,7 +277,7 @@ class _Body extends StatelessWidget {
               for (final t in r.tags)
                 Chip(
                   label: Text(t),
-                  backgroundColor: Brand.leaf.withValues(alpha: 0.1),
+                  backgroundColor: Brand.leafFill.withValues(alpha: 0.1),
                   side: BorderSide(color: Brand.leaf.withValues(alpha: 0.3)),
                   labelStyle: TextStyle(color: Brand.leaf, fontSize: 12.5),
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -339,7 +339,7 @@ class _Body extends StatelessWidget {
           icon: const Icon(Icons.restaurant, size: 16),
           label: const Text('Cook'),
           style: FilledButton.styleFrom(
-              backgroundColor: Brand.leaf,
+              backgroundColor: Brand.leafFill,
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 14),
               textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
@@ -354,7 +354,7 @@ class _Body extends StatelessWidget {
               width: 26,
               child: Text('${i + 1}',
                   style: TextStyle(
-                      fontFamily: 'Georgia',
+                      fontFamily: Brand.displayFace,
                       fontSize: 17,
                       color: Brand.leaf,
                       fontWeight: FontWeight.w600)),
@@ -472,7 +472,7 @@ class _IngredientsState extends State<_Ingredients> {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Text('serves $_serves',
                   style: TextStyle(
-                      fontFamily: 'Georgia',
+                      fontFamily: Brand.displayFace,
                       fontSize: 15,
                       color: Brand.ink)),
             ),
@@ -561,7 +561,7 @@ class _CostState extends State<_Cost> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Brand.paper,
         title: const Text('Food cost per serving',
-            style: TextStyle(fontFamily: 'Georgia')),
+            style: TextStyle(fontFamily: Brand.displayFace)),
         content: TextField(
           controller: ctrl,
           autofocus: true,
@@ -577,7 +577,7 @@ class _CostState extends State<_Cost> {
               onPressed: () => Navigator.pop(ctx),
               child: Text('Cancel', style: TextStyle(color: Brand.muted))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+            style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
             onPressed: () {
               widget.r.costPerServing =
                   double.tryParse(ctrl.text.trim()) ?? 0;
@@ -649,7 +649,7 @@ class _CostState extends State<_Cost> {
           child: Column(children: [
             Text(value,
                 style: TextStyle(
-                    fontFamily: 'Georgia',
+                    fontFamily: Brand.displayFace,
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
                     color: Brand.ink)),
@@ -743,7 +743,7 @@ class _NutritionState extends State<_Nutrition> {
           child: Column(children: [
             Text(value,
                 style: TextStyle(
-                    fontFamily: 'Georgia',
+                    fontFamily: Brand.displayFace,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     color: Brand.ink)),
@@ -923,7 +923,7 @@ Future<void> _addToPlan(BuildContext context, Recipe r) async {
         const Padding(
           padding: EdgeInsets.only(bottom: 6),
           child: Text('Add to which day?',
-              style: TextStyle(fontFamily: 'Georgia', fontSize: 18)),
+              style: TextStyle(fontFamily: Brand.displayFace, fontSize: 18)),
         ),
         Flexible(
           child: ListView(
@@ -956,7 +956,7 @@ Future<void> _addToPlan(BuildContext context, Recipe r) async {
         const Padding(
           padding: EdgeInsets.only(bottom: 6),
           child: Text('Which meal?',
-              style: TextStyle(fontFamily: 'Georgia', fontSize: 18)),
+              style: TextStyle(fontFamily: Brand.displayFace, fontSize: 18)),
         ),
         for (final s in Store.mealSlots)
           ListTile(
@@ -991,7 +991,7 @@ Future<void> _addToEvent(BuildContext context, Recipe r) async {
         const Padding(
           padding: EdgeInsets.only(bottom: 4),
           child: Text('Add to which event?',
-              style: TextStyle(fontFamily: 'Georgia', fontSize: 18)),
+              style: TextStyle(fontFamily: Brand.displayFace, fontSize: 18)),
         ),
         for (final e in store.eventsByDate)
           ListTile(
@@ -1014,7 +1014,7 @@ Future<void> _addToEvent(BuildContext context, Recipe r) async {
         const Padding(
           padding: EdgeInsets.only(bottom: 4),
           child: Text('Which course?',
-              style: TextStyle(fontFamily: 'Georgia', fontSize: 17)),
+              style: TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
         ),
         for (final c in CateringEvent.courses)
           ListTile(title: Text(c), onTap: () => Navigator.pop(ctx, c)),

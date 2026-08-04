@@ -13,10 +13,10 @@ class CollectionsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Recipe Books',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 22)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 22)),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Brand.leaf,
+        backgroundColor: Brand.leafFill,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('New book'),
@@ -50,7 +50,7 @@ class CollectionsScreen extends StatelessWidget {
               child: Icon(Icons.auto_stories_outlined, color: Brand.leaf))
           : RecipeThumb(cover, size: 54),
       title: Text(c.name.isEmpty ? 'Untitled book' : c.name,
-          style: const TextStyle(fontFamily: 'Georgia', fontSize: 17)),
+          style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
       subtitle: Text(
           '${recipes.length} ${recipes.length == 1 ? 'recipe' : 'recipes'}',
           style: TextStyle(color: Brand.muted, fontSize: 12.5)),
@@ -69,7 +69,7 @@ class CollectionsScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Text('No recipe books yet',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
             const SizedBox(height: 8),
             Text(
               'Group recipes into books — "Weeknight dinners", a trip, a theme. '
@@ -116,7 +116,7 @@ class CollectionsScreen extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: Brand.paper,
         title: Text(existing == null ? 'New recipe book' : 'Rename book',
-            style: const TextStyle(fontFamily: 'Georgia')),
+            style: const TextStyle(fontFamily: Brand.displayFace)),
         content: TextField(
           controller: ctrl,
           autofocus: true,
@@ -129,7 +129,7 @@ class CollectionsScreen extends StatelessWidget {
             child: Text('Cancel', style: TextStyle(color: Brand.muted)),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+            style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
             onPressed: () {
               final name = ctrl.text.trim();
               if (name.isEmpty) return;
@@ -166,7 +166,7 @@ class CollectionDetailScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             title: Text(book.name.isEmpty ? 'Recipe book' : book.name,
-                style: const TextStyle(fontFamily: 'Georgia', fontSize: 20)),
+                style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 20)),
             actions: [
               if (recipes.isNotEmpty)
                 PopupMenuButton<String>(
@@ -251,7 +251,7 @@ class CollectionDetailScreen extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.only(bottom: 4),
             child: Text('Add to which event?',
-                style: TextStyle(fontFamily: 'Georgia', fontSize: 17)),
+                style: TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
           ),
           for (final e in store.eventsByDate)
             ListTile(
@@ -274,7 +274,7 @@ class CollectionDetailScreen extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.only(bottom: 4),
             child: Text('As which course?',
-                style: TextStyle(fontFamily: 'Georgia', fontSize: 17)),
+                style: TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
           ),
           for (final c in CateringEvent.courses)
             ListTile(title: Text(c), onTap: () => Navigator.pop(ctx, c)),
@@ -318,7 +318,7 @@ void showAddToCollectionSheet(BuildContext context, String recipeId) {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text('Add to a recipe book',
                   style: TextStyle(
-                      fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                      fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
             ),
             const SizedBox(height: 8),
             for (final c in store.collections)
@@ -327,7 +327,7 @@ void showAddToCollectionSheet(BuildContext context, String recipeId) {
                 activeColor: Brand.leaf,
                 controlAffinity: ListTileControlAffinity.leading,
                 title: Text(c.name.isEmpty ? 'Untitled book' : c.name,
-                    style: const TextStyle(fontFamily: 'Georgia', fontSize: 16)),
+                    style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 16)),
                 subtitle: Text('${c.recipeIds.length} recipes',
                     style: TextStyle(color: Brand.muted, fontSize: 12)),
                 onChanged: (_) => store.toggleInCollection(c.id, recipeId),
@@ -351,7 +351,7 @@ void _quickCreate(BuildContext context, String recipeId) {
     builder: (ctx) => AlertDialog(
       backgroundColor: Brand.paper,
       title: const Text('New recipe book',
-          style: TextStyle(fontFamily: 'Georgia')),
+          style: TextStyle(fontFamily: Brand.displayFace)),
       content: TextField(
         controller: ctrl,
         autofocus: true,
@@ -364,7 +364,7 @@ void _quickCreate(BuildContext context, String recipeId) {
           child: Text('Cancel', style: TextStyle(color: Brand.muted)),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+          style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
           onPressed: () {
             final name = ctrl.text.trim();
             if (name.isEmpty) return;

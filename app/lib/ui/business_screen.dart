@@ -25,10 +25,10 @@ class BusinessScreen extends StatelessWidget {
       appBar: AppBar(
         centerTitle: false,
         title: const Text('Business & Overhead',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 20)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 20)),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Brand.leaf,
+        backgroundColor: Brand.leafFill,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('Add cost'),
@@ -64,7 +64,7 @@ class BusinessScreen extends StatelessWidget {
                     fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
             Text(value,
                 style: TextStyle(
-                    fontFamily: 'Georgia',
+                    fontFamily: Brand.displayFace,
                     fontSize: bold ? 20 : 15,
                     fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
                     color: color ?? Brand.ink)),
@@ -100,7 +100,7 @@ class BusinessScreen extends StatelessWidget {
             ),
             Text(money(store.overheadPerCover),
                 style: TextStyle(
-                    fontFamily: 'Georgia',
+                    fontFamily: Brand.displayFace,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     color: Brand.leaf)),
@@ -135,7 +135,7 @@ class BusinessScreen extends StatelessWidget {
               child: Column(children: [
                 Text(value,
                     style: TextStyle(
-                        fontFamily: 'Georgia',
+                        fontFamily: Brand.displayFace,
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
                         color: Brand.ink)),
@@ -222,7 +222,7 @@ class BusinessScreen extends StatelessWidget {
                 dense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 title: Text(o.name.isEmpty ? cat : o.name,
-                    style: const TextStyle(fontFamily: 'Georgia', fontSize: 15)),
+                    style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 15)),
                 trailing: Text('${money(o.monthly)}/mo',
                     style: TextStyle(color: Brand.ink, fontSize: 14)),
                 onTap: () => _editOverhead(context, o),
@@ -250,7 +250,7 @@ class BusinessScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Brand.paper,
-        title: Text(title, style: const TextStyle(fontFamily: 'Georgia')),
+        title: Text(title, style: const TextStyle(fontFamily: Brand.displayFace)),
         content: TextField(
           controller: ctrl,
           autofocus: true,
@@ -266,7 +266,7 @@ class BusinessScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(ctx),
               child: Text('Cancel', style: TextStyle(color: Brand.muted))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+            style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
             onPressed: () {
               onSave(double.tryParse(ctrl.text.trim()) ?? 0);
               Navigator.pop(ctx);
@@ -328,7 +328,7 @@ class _OverheadSheetState extends State<_OverheadSheet> {
               children: [
                 Text(widget.isNew ? 'Add a monthly cost' : 'Edit cost',
                     style: TextStyle(
-                        fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                        fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
                 const SizedBox(height: 14),
                 _field(_name, 'Name (e.g. Storefront rent)', autofocus: true),
                 const SizedBox(height: 10),
@@ -362,7 +362,7 @@ class _OverheadSheetState extends State<_OverheadSheet> {
                     ),
                   const Spacer(),
                   FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+                    style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
                     onPressed: _save,
                     child: const Text('Save'),
                   ),

@@ -28,7 +28,7 @@ class PersonAvatar extends StatelessWidget {
         child: Text(person.initial,
             style: TextStyle(
                 color: Colors.white,
-                fontFamily: 'Georgia',
+                fontFamily: Brand.displayFace,
                 fontSize: size * 0.42,
                 fontWeight: FontWeight.w600)),
       );
@@ -44,10 +44,10 @@ class PeopleScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Household',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 22)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 22)),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Brand.leaf,
+        backgroundColor: Brand.leafFill,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Add person'),
@@ -79,7 +79,7 @@ class PeopleScreen extends StatelessWidget {
     return ListTile(
       leading: PersonAvatar(p, size: 46),
       title: Text(p.name.isEmpty ? 'Unnamed' : p.name,
-          style: const TextStyle(fontFamily: 'Georgia', fontSize: 17)),
+          style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
       subtitle: bits.isEmpty
           ? Text('no restrictions',
               style: TextStyle(color: Brand.muted, fontSize: 12.5))
@@ -98,7 +98,7 @@ class PeopleScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Text('No one added yet',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
             const SizedBox(height: 8),
             Text(
               'Add the people you cook for — their diets, spice tolerance, and '
@@ -189,7 +189,7 @@ class _PersonEditorState extends State<_PersonEditor> {
               children: [
                 Text(widget.isNew ? 'Add a person' : 'Edit person',
                     style: TextStyle(
-                        fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                        fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
                 const SizedBox(height: 14),
                 Row(children: [
                   CircleAvatar(
@@ -201,7 +201,7 @@ class _PersonEditorState extends State<_PersonEditor> {
                             : _name.text.trim()[0].toUpperCase(),
                         style: const TextStyle(
                             color: Colors.white,
-                            fontFamily: 'Georgia',
+                            fontFamily: Brand.displayFace,
                             fontSize: 20)),
                   ),
                   const SizedBox(width: 12),
@@ -211,7 +211,7 @@ class _PersonEditorState extends State<_PersonEditor> {
                       autofocus: widget.isNew,
                       textCapitalization: TextCapitalization.words,
                       onChanged: (_) => setState(() {}),
-                      style: const TextStyle(fontFamily: 'Georgia', fontSize: 18),
+                      style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 18),
                       decoration: InputDecoration(
                         hintText: 'Name',
                         filled: true,
@@ -332,7 +332,7 @@ class _PersonEditorState extends State<_PersonEditor> {
                     ),
                   const Spacer(),
                   FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+                    style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
                     onPressed: _save,
                     child: const Text('Save'),
                   ),

@@ -57,7 +57,7 @@ class _ConverterScreenState extends State<ConverterScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Unit converter',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 20)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 20)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -87,7 +87,7 @@ class _ConverterScreenState extends State<ConverterScreen> {
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.\-]'))
             ],
             onChanged: (_) => setState(() {}),
-            style: const TextStyle(fontFamily: 'Georgia', fontSize: 26),
+            style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 26),
             decoration: InputDecoration(
               labelText: 'Amount',
               filled: true,
@@ -156,7 +156,7 @@ class _ConverterScreenState extends State<ConverterScreen> {
           Text(unit, style: TextStyle(color: Brand.muted, fontSize: 15)),
           Text(value,
               style: TextStyle(
-                  fontFamily: 'Georgia',
+                  fontFamily: Brand.displayFace,
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
                   color: Brand.ink)),

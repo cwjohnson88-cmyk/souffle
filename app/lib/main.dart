@@ -175,7 +175,7 @@ class _HomeShellState extends State<HomeShell> {
               Text(label,
                   style: TextStyle(
                       fontSize: 14.5,
-                      fontFamily: 'Georgia',
+                      fontFamily: Brand.displayFace,
                       fontWeight: on ? FontWeight.w600 : FontWeight.w500,
                       color: on ? Brand.ink : Brand.inkSoft)),
             ]),

@@ -26,7 +26,7 @@ class MoreScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
-        title: const Text('More', style: TextStyle(fontFamily: 'Georgia', fontSize: 24)),
+        title: const Text('More', style: TextStyle(fontFamily: Brand.displayFace, fontSize: 24)),
       ),
       body: ListenableBuilder(
         listenable: store,
@@ -162,7 +162,7 @@ class MoreScreen extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Garlic Butter Steak',
                     style: TextStyle(
-                        fontFamily: 'Georgia', fontSize: 22, fontWeight: FontWeight.w600)),
+                        fontFamily: Brand.displayFace, fontSize: 22, fontWeight: FontWeight.w600)),
                 SizedBox(height: 8),
                 Text('• 2 filet mignon steaks',
                     style: TextStyle(color: Brand.inkSoft, height: 1.5)),
@@ -193,7 +193,7 @@ class MoreScreen extends StatelessWidget {
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             leading: Icon(icon, color: Brand.leaf),
             title: Text(title,
-                style: const TextStyle(fontFamily: 'Georgia', fontSize: 16)),
+                style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 16)),
             subtitle: Text(sub,
                 style: TextStyle(color: Brand.muted, fontSize: 12.5)),
             trailing: Icon(Icons.chevron_right, color: Brand.muted),
@@ -298,7 +298,7 @@ class _AiKeySheetState extends State<_AiKeySheet> {
               children: [
                 Text('AI features',
                     style: TextStyle(
-                        fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                        fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
                 const SizedBox(height: 8),
                 Text(
                   'Recipe look-up, photo scanning, link import and nutrition '
@@ -359,7 +359,7 @@ class _AiKeySheetState extends State<_AiKeySheet> {
                     ),
                   const Spacer(),
                   FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+                    style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
                     onPressed: () {
                       store.setAiKey(_key.text);
                       Navigator.pop(context);

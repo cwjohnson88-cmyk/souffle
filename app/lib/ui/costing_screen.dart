@@ -29,7 +29,7 @@ class _ServesDialogState extends State<_ServesDialog> {
   Widget build(BuildContext context) => AlertDialog(
         backgroundColor: Brand.paper,
         title: const Text('How many does this serve?',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 18)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 18)),
         content: TextField(
           controller: _c,
           autofocus: true,
@@ -44,7 +44,7 @@ class _ServesDialogState extends State<_ServesDialog> {
               onPressed: () => Navigator.pop(context),
               child: Text('Cancel', style: TextStyle(color: Brand.muted))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+            style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
             onPressed: _submit,
             child: const Text('Save'),
           ),
@@ -74,7 +74,7 @@ class CostingScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Cost from price book',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 20)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 20)),
       ),
       body: ListenableBuilder(
         listenable: store,
@@ -140,7 +140,7 @@ class CostingScreen extends StatelessWidget {
         children: [
           Text(value,
               style: TextStyle(
-                  fontFamily: 'Georgia',
+                  fontFamily: Brand.displayFace,
                   fontSize: 28,
                   fontWeight: FontWeight.w600,
                   color: Brand.ink)),
@@ -168,7 +168,7 @@ class CostingScreen extends StatelessWidget {
         if (l.cost != null)
           Text(money(l.cost!, cents: true),
               style: TextStyle(
-                  fontFamily: 'Georgia',
+                  fontFamily: Brand.displayFace,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: Brand.ink))
@@ -251,7 +251,7 @@ class CostingScreen extends StatelessWidget {
         else
           FilledButton(
             style: FilledButton.styleFrom(
-                backgroundColor: Brand.leaf,
+                backgroundColor: Brand.leafFill,
                 minimumSize: const Size(0, 46),
                 padding: const EdgeInsets.symmetric(horizontal: 20)),
             onPressed: canApply
@@ -289,7 +289,7 @@ class CostingScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Text('Your price book is empty',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
             const SizedBox(height: 8),
             Text(
               'Add what you pay for ingredients (More → Ingredient Price Book), '

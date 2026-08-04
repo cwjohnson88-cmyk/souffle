@@ -18,10 +18,10 @@ class InventoryScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Inventory',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 22)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 22)),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Brand.leaf,
+        backgroundColor: Brand.leafFill,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('Add ingredient'),
@@ -119,7 +119,7 @@ class InventoryScreen extends StatelessWidget {
                     Flexible(
                       child: Text(p.name.isEmpty ? 'Unnamed' : p.name,
                           style: const TextStyle(
-                              fontFamily: 'Georgia', fontSize: 16)),
+                              fontFamily: Brand.displayFace, fontSize: 16)),
                     ),
                     if (low) ...[
                       const SizedBox(width: 8),
@@ -154,7 +154,7 @@ class InventoryScreen extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(_n(p.onHand),
                     style: TextStyle(
-                        fontFamily: 'Georgia',
+                        fontFamily: Brand.displayFace,
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                         color: low ? Brand.chili : Brand.ink)),
@@ -183,7 +183,7 @@ class InventoryScreen extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: Brand.paper,
         title: Text('${p.name} — on hand',
-            style: const TextStyle(fontFamily: 'Georgia', fontSize: 18)),
+            style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 18)),
         content: TextField(
           controller: ctrl,
           autofocus: true,
@@ -196,7 +196,7 @@ class InventoryScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(ctx),
               child: Text('Cancel', style: TextStyle(color: Brand.muted))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+            style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
             onPressed: () {
               store.setOnHand(p.id, double.tryParse(ctrl.text.trim()) ?? 0);
               Navigator.pop(ctx);
@@ -216,7 +216,7 @@ class InventoryScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Text('No ingredients yet',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
             const SizedBox(height: 8),
             Text(
               'Add ingredients with a par level to track stock and get a reorder '

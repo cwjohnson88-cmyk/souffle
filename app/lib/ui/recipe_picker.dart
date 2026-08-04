@@ -41,7 +41,7 @@ class _RecipePickerState extends State<RecipePicker> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title, style: const TextStyle(fontFamily: 'Georgia', fontSize: 18)),
+        title: Text(widget.title, style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 18)),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(58),
           child: Padding(
@@ -70,7 +70,7 @@ class _RecipePickerState extends State<RecipePicker> {
           return ListTile(
             leading: RecipeThumb(r, size: 48),
             title: Text(r.name.isEmpty ? 'Untitled recipe' : r.name,
-                style: const TextStyle(fontFamily: 'Georgia', fontSize: 15)),
+                style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 15)),
             subtitle: r.subtitle.isEmpty
                 ? null
                 : Text(r.subtitle, style: TextStyle(color: Brand.muted, fontSize: 12)),

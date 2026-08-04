@@ -50,7 +50,7 @@ class _ImportUrlScreenState extends State<ImportUrlScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Import from a link',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 20)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 20)),
       ),
       body: AbsorbPointer(
         absorbing: _busy,
@@ -61,7 +61,7 @@ class _ImportUrlScreenState extends State<ImportUrlScreen> {
             const SizedBox(height: 12),
             Text('Save a recipe from the web',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 24, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 24, color: Brand.ink)),
             const SizedBox(height: 6),
             Text(
               'Paste a link — a blog, a magazine, or a TikTok, Instagram, or '
@@ -96,7 +96,7 @@ class _ImportUrlScreenState extends State<ImportUrlScreen> {
               ),
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                  backgroundColor: Brand.leaf,
+                  backgroundColor: Brand.leafFill,
                   minimumSize: const Size.fromHeight(52)),
               onPressed: _busy ? null : _go,
               icon: _busy

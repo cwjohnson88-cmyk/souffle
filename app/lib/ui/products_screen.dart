@@ -14,10 +14,10 @@ class ProductsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Kitchen Kit',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 22)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 22)),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Brand.leaf,
+        backgroundColor: Brand.leafFill,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('Add product'),
@@ -59,7 +59,7 @@ class ProductsScreen extends StatelessWidget {
             backgroundColor: Brand.wash,
             child: Icon(Icons.shopping_bag_outlined, color: Brand.leaf)),
         title: Text(p.title.isEmpty ? 'Untitled' : p.title,
-            style: const TextStyle(fontFamily: 'Georgia', fontSize: 16)),
+            style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 16)),
         subtitle: p.note.isEmpty
             ? (p.url.isEmpty
                 ? null
@@ -100,7 +100,7 @@ class ProductsScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Text('Your kit is empty',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
             const SizedBox(height: 8),
             Text(
               'Save the tools, gadgets, and ingredients you love — with a link so '
@@ -181,7 +181,7 @@ class _ProductEditSheetState extends State<_ProductEditSheet> {
               children: [
                 Text(widget.isNew ? 'Add a product' : 'Edit product',
                     style: TextStyle(
-                        fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                        fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
                 const SizedBox(height: 16),
                 _f(_title, 'Name', autofocus: widget.isNew),
                 const SizedBox(height: 10),
@@ -205,7 +205,7 @@ class _ProductEditSheetState extends State<_ProductEditSheet> {
                     ),
                   const Spacer(),
                   FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+                    style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
                     onPressed: _save,
                     child: const Text('Save'),
                   ),

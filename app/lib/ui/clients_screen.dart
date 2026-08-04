@@ -19,7 +19,7 @@ class ClientAvatar extends StatelessWidget {
         child: Text(client.initial,
             style: TextStyle(
                 color: Colors.white,
-                fontFamily: 'Georgia',
+                fontFamily: Brand.displayFace,
                 fontSize: size * 0.42,
                 fontWeight: FontWeight.w600)),
       );
@@ -51,10 +51,10 @@ class ClientsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Clients',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 22)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 22)),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Brand.leaf,
+        backgroundColor: Brand.leafFill,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Add client'),
@@ -89,7 +89,7 @@ class ClientsScreen extends StatelessWidget {
     return ListTile(
       leading: ClientAvatar(c, size: 46),
       title: Text(c.name.isEmpty ? 'Unnamed' : c.name,
-          style: const TextStyle(fontFamily: 'Georgia', fontSize: 17)),
+          style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
       subtitle: Text(bits.join(' · '),
           style: TextStyle(color: Brand.muted, fontSize: 12.5)),
       trailing: next.isNotEmpty && next.first.date.isNotEmpty
@@ -109,7 +109,7 @@ class ClientsScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Text('No clients yet',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
             const SizedBox(height: 8),
             Text(
               'Add the people and companies you cook for — their contact details, '
@@ -199,7 +199,7 @@ class ClientDetailScreen extends StatelessWidget {
                           children: [
                             Text(c.name.isEmpty ? 'Unnamed' : c.name,
                                 style: const TextStyle(
-                                    fontFamily: 'Georgia', fontSize: 24)),
+                                    fontFamily: Brand.displayFace, fontSize: 24)),
                             const SizedBox(height: 2),
                             Text(c.kind,
                                 style: TextStyle(
@@ -333,7 +333,7 @@ class ClientDetailScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         title: Text(e.name.isEmpty ? 'Untitled booking' : e.name,
-            style: const TextStyle(fontFamily: 'Georgia', fontSize: 16)),
+            style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 16)),
         subtitle: Text(meta.join(' · '),
             style: TextStyle(color: Brand.muted, fontSize: 12.5)),
         trailing: e.revenue > 0
@@ -584,7 +584,7 @@ class _ClientEditorState extends State<_ClientEditor> {
             children: [
               Text(widget.isNew ? 'Add a client' : 'Edit client',
                   style: TextStyle(
-                      fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                      fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
               const SizedBox(height: 14),
               Row(children: [
                 CircleAvatar(
@@ -596,7 +596,7 @@ class _ClientEditorState extends State<_ClientEditor> {
                           : _name.text.trim()[0].toUpperCase(),
                       style: const TextStyle(
                           color: Colors.white,
-                          fontFamily: 'Georgia',
+                          fontFamily: Brand.displayFace,
                           fontSize: 20)),
                 ),
                 const SizedBox(width: 12),
@@ -721,7 +721,7 @@ class _ClientEditorState extends State<_ClientEditor> {
                   ),
                 const Spacer(),
                 FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+                  style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
                   onPressed: _save,
                   child: const Text('Save'),
                 ),

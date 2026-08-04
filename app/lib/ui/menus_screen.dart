@@ -29,10 +29,10 @@ class _MenusScreenState extends State<MenusScreen> {
       appBar: AppBar(
         centerTitle: false,
         title: const Text('Menus',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 22)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 22)),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Brand.leaf,
+        backgroundColor: Brand.leafFill,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('New menu'),
@@ -102,10 +102,10 @@ class _MenusScreenState extends State<MenusScreen> {
   Widget _tile(BuildContext context, Menu m) => ListTile(
         leading: CircleAvatar(
             radius: 26,
-            backgroundColor: Brand.leaf.withValues(alpha: 0.12),
+            backgroundColor: Brand.leafFill.withValues(alpha: 0.12),
             child: Icon(Icons.menu_book_outlined, color: Brand.leaf)),
         title: Text(m.name.isEmpty ? 'Untitled menu' : m.name,
-            style: const TextStyle(fontFamily: 'Georgia', fontSize: 17)),
+            style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
         subtitle: Text(
             [
               if (m.season.isNotEmpty) m.season,
@@ -127,7 +127,7 @@ class _MenusScreenState extends State<MenusScreen> {
             const SizedBox(height: 14),
             Text('No menus yet',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
             const SizedBox(height: 8),
             Text(
               'Design a tasting menu, a prix-fixe, or a seasonal spread once — '
@@ -156,7 +156,7 @@ class MenuDetailScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             title: Text(m.name.isEmpty ? 'Menu' : m.name,
-                style: const TextStyle(fontFamily: 'Georgia', fontSize: 20)),
+                style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 20)),
             actions: [
               PopupMenuButton<String>(
                 icon: const Icon(Icons.more_vert),
@@ -194,7 +194,7 @@ class MenuDetailScreen extends StatelessWidget {
             ],
           ),
           floatingActionButton: FloatingActionButton.extended(
-            backgroundColor: Brand.leaf,
+            backgroundColor: Brand.leafFill,
             foregroundColor: Colors.white,
             icon: const Icon(Icons.playlist_add),
             label: const Text('Add course'),
@@ -242,7 +242,7 @@ class MenuDetailScreen extends StatelessWidget {
           if (m.season.isNotEmpty) ...[
             Chip(
               label: Text(m.season),
-              backgroundColor: Brand.leaf.withValues(alpha: 0.12),
+              backgroundColor: Brand.leafFill.withValues(alpha: 0.12),
               labelStyle: TextStyle(color: Brand.leaf, fontSize: 12.5),
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               visualDensity: VisualDensity.compact,
@@ -255,7 +255,7 @@ class MenuDetailScreen extends StatelessWidget {
           if (m.pricePerHead > 0)
             Text('${_money(m.pricePerHead)}/head',
                 style: TextStyle(
-                    fontFamily: 'Georgia',
+                    fontFamily: Brand.displayFace,
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
                     color: Brand.ink)),
@@ -295,7 +295,7 @@ class MenuDetailScreen extends StatelessWidget {
             dense: true,
             leading: r == null ? null : RecipeThumb(r, size: 38),
             title: Text(r?.name.isEmpty ?? true ? 'Recipe removed' : r!.name,
-                style: const TextStyle(fontFamily: 'Georgia', fontSize: 15)),
+                style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 15)),
             subtitle: r != null && r.subtitle.isNotEmpty
                 ? Text(r.subtitle,
                     maxLines: 1,
@@ -310,7 +310,7 @@ class MenuDetailScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                   child: Text(it.price > 0 ? _money(it.price) : 'price',
                       style: TextStyle(
-                          fontFamily: 'Georgia',
+                          fontFamily: Brand.displayFace,
                           fontSize: 15,
                           color: it.price > 0 ? Brand.ink : Brand.leaf)),
                 ),
@@ -363,7 +363,7 @@ class MenuDetailScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Brand.paper,
-        title: const Text('Menu price', style: TextStyle(fontFamily: 'Georgia')),
+        title: const Text('Menu price', style: TextStyle(fontFamily: Brand.displayFace)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
             controller: ctrl,
@@ -389,7 +389,7 @@ class MenuDetailScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(ctx),
               child: Text('Cancel', style: TextStyle(color: Brand.muted))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+            style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
             onPressed: () {
               it.price = double.tryParse(ctrl.text.trim()) ?? 0;
               store.saveMenu(m);
@@ -418,7 +418,7 @@ class MenuDetailScreen extends StatelessWidget {
               children: [
                 Text('Name this course',
                     style: TextStyle(
-                        fontFamily: 'Georgia', fontSize: 18, color: Brand.ink)),
+                        fontFamily: Brand.displayFace, fontSize: 18, color: Brand.ink)),
                 const SizedBox(height: 12),
                 TextField(
                   controller: ctrl,
@@ -455,7 +455,7 @@ class MenuDetailScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                      backgroundColor: Brand.leaf,
+                      backgroundColor: Brand.leafFill,
                       minimumSize: const Size.fromHeight(48)),
                   onPressed: () {
                     m.courses.add(MenuCourse(label: ctrl.text.trim()));
@@ -485,7 +485,7 @@ class MenuDetailScreen extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.only(bottom: 4),
             child: Text('Apply to which event?',
-                style: TextStyle(fontFamily: 'Georgia', fontSize: 17)),
+                style: TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
           ),
           for (final e in store.eventsByDate)
             ListTile(
@@ -608,7 +608,7 @@ class _MenuEditSheetState extends State<_MenuEditSheet> {
               children: [
                 Text(widget.isNew ? 'New menu' : 'Menu details',
                     style: TextStyle(
-                        fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                        fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
                 const SizedBox(height: 14),
                 _field(_name, 'Menu name (e.g. Spring Tasting Menu)',
                     autofocus: widget.isNew),
@@ -659,7 +659,7 @@ class _MenuEditSheetState extends State<_MenuEditSheet> {
                 const SizedBox(height: 18),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                      backgroundColor: Brand.leaf,
+                      backgroundColor: Brand.leafFill,
                       minimumSize: const Size.fromHeight(50)),
                   onPressed: _save,
                   child: Text(widget.isNew ? 'Create menu' : 'Save'),

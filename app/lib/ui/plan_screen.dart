@@ -22,7 +22,7 @@ class PlanScreen extends StatelessWidget {
         appBar: AppBar(
           centerTitle: false,
           title: const Text('Planner',
-              style: TextStyle(fontFamily: 'Georgia', fontSize: 24)),
+              style: TextStyle(fontFamily: Brand.displayFace, fontSize: 24)),
           bottom: TabBar(
             labelColor: Brand.leaf,
             indicatorColor: Brand.leaf,
@@ -97,7 +97,7 @@ class _PlannerState extends State<_Planner> {
             child: Center(
               child: Text(range,
                   style: const TextStyle(
-                      fontFamily: 'Georgia',
+                      fontFamily: Brand.displayFace,
                       fontSize: 16,
                       fontWeight: FontWeight.w600)),
             ),
@@ -170,7 +170,7 @@ class _PlannerState extends State<_Planner> {
           child: Row(children: [
             Text('${_wd[d.weekday - 1]}  ·  ${d.month}/${d.day}',
                 style: TextStyle(
-                    fontFamily: 'Georgia',
+                    fontFamily: Brand.displayFace,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: today ? Brand.leaf : Brand.ink)),
@@ -235,7 +235,7 @@ class _PlannerState extends State<_Planner> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 14),
           leading: RecipeThumb(r, size: 38),
           title: Text(r.name.isEmpty ? 'Untitled' : r.name,
-              style: const TextStyle(fontFamily: 'Georgia', fontSize: 15)),
+              style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 15)),
           trailing: IconButton(
             icon: Icon(Icons.close, size: 18, color: Brand.muted),
             visualDensity: VisualDensity.compact,
@@ -316,7 +316,7 @@ class _PlannerState extends State<_Planner> {
                 Expanded(
                   child: Text('Who\'s eating this $slot?',
                       style: TextStyle(
-                          fontFamily: 'Georgia',
+                          fontFamily: Brand.displayFace,
                           fontSize: 18,
                           color: Brand.ink)),
                 ),
@@ -346,7 +346,7 @@ class _PlannerState extends State<_Planner> {
                 activeColor: Brand.leaf,
                 controlAffinity: ListTileControlAffinity.leading,
                 secondary: PersonAvatar(p, size: 36),
-                title: Text(p.name, style: const TextStyle(fontFamily: 'Georgia')),
+                title: Text(p.name, style: const TextStyle(fontFamily: Brand.displayFace)),
                 onChanged: (_) => store.toggleAttendee(key, slot, p.id),
               ),
             ListTile(
@@ -377,7 +377,7 @@ class _PlannerState extends State<_Planner> {
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Text('${_wd[d.weekday - 1]} ${d.month}/${d.day} — which meal?',
-                style: const TextStyle(fontFamily: 'Georgia', fontSize: 17)),
+                style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
           ),
           for (final s in Store.mealSlots)
             ListTile(title: Text(s), onTap: () => Navigator.pop(ctx, s)),

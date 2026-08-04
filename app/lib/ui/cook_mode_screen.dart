@@ -87,7 +87,7 @@ class _CookModeScreenState extends State<CookModeScreen> {
   Future<void> _alarm() async {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        backgroundColor: Brand.leaf,
+        backgroundColor: Brand.leafFill,
         content: Text('⏲  $_timerLabel timer done!'),
         duration: const Duration(seconds: 6)));
     // buzz a few times
@@ -129,7 +129,7 @@ class _CookModeScreenState extends State<CookModeScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontFamily: 'Georgia',
+                        fontFamily: Brand.displayFace,
                         fontSize: 18,
                         color: Brand.ink),
                   ),
@@ -190,7 +190,7 @@ class _CookModeScreenState extends State<CookModeScreen> {
                           padding: const EdgeInsets.only(bottom: 10),
                           child: Text(_steps[i].lead,
                               style: TextStyle(
-                                  fontFamily: 'Georgia',
+                                  fontFamily: Brand.displayFace,
                                   fontSize: 22,
                                   fontWeight: FontWeight.w700,
                                   color: Brand.ink)),
@@ -235,7 +235,7 @@ class _CookModeScreenState extends State<CookModeScreen> {
         const SizedBox(width: 10),
         Text(done ? 'Time\'s up — $_timerLabel' : _mmss(_remaining),
             style: TextStyle(
-                fontFamily: 'Georgia',
+                fontFamily: Brand.displayFace,
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
                 color: done ? Brand.chili : Brand.ink)),
@@ -274,7 +274,7 @@ class _CookModeScreenState extends State<CookModeScreen> {
             icon: Icon(last ? Icons.check : Icons.arrow_forward, size: 18),
             label: Text(last ? 'Done' : 'Next step'),
             style: FilledButton.styleFrom(
-                backgroundColor: Brand.leaf,
+                backgroundColor: Brand.leafFill,
                 minimumSize: const Size.fromHeight(52)),
           ),
         ),
@@ -298,7 +298,7 @@ class _CookModeScreenState extends State<CookModeScreen> {
           children: [
             Text('Ingredients',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 22, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 22, color: Brand.ink)),
             const SizedBox(height: 12),
             for (final g in r.groups) ...[
               if (g.label != null && g.label!.isNotEmpty)

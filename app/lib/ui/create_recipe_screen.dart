@@ -159,7 +159,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Brand.paper,
         title: const Text('Keep your changes?',
-            style: TextStyle(fontFamily: 'Georgia')),
+            style: TextStyle(fontFamily: Brand.displayFace)),
         content: Text(
             widget.edit == null
                 ? "This recipe hasn't been saved yet."
@@ -173,7 +173,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
               onPressed: () => Navigator.pop(ctx, 'discard'),
               child: Text('Discard', style: TextStyle(color: Brand.chili))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+            style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
             onPressed: () => Navigator.pop(ctx, 'save'),
             child: const Text('Save'),
           ),
@@ -247,7 +247,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
       child: Scaffold(
       appBar: AppBar(
         title: Text(widget.edit == null ? 'New recipe' : 'Edit recipe',
-            style: const TextStyle(fontFamily: 'Georgia', fontSize: 20)),
+            style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 20)),
         actions: [
           TextButton(
             onPressed: _save,
@@ -289,7 +289,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
           const SizedBox(height: 24),
           FilledButton(
             style: FilledButton.styleFrom(
-                backgroundColor: Brand.leaf,
+                backgroundColor: Brand.leafFill,
                 minimumSize: const Size.fromHeight(50)),
             onPressed: _save,
             child: Text(widget.edit == null ? 'Save recipe' : 'Save changes'),
@@ -365,7 +365,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
         maxLines: lines,
         textCapitalization: TextCapitalization.sentences,
         style: big
-            ? const TextStyle(fontFamily: 'Georgia', fontSize: 22)
+            ? const TextStyle(fontFamily: Brand.displayFace, fontSize: 22)
             : TextStyle(color: Brand.ink),
         decoration: InputDecoration(
           hintText: hint,
@@ -420,7 +420,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
             for (final t in _tags)
               Chip(
                 label: Text(t),
-                backgroundColor: Brand.leaf.withValues(alpha: 0.12),
+                backgroundColor: Brand.leafFill.withValues(alpha: 0.12),
                 side: BorderSide(color: Brand.leaf.withValues(alpha: 0.4)),
                 labelStyle: TextStyle(color: Brand.leaf, fontSize: 13),
                 deleteIconColor: Brand.leaf,
@@ -503,7 +503,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
                 padding: const EdgeInsets.only(top: 10, right: 8),
                 child: Text('${i + 1}',
                     style: TextStyle(
-                        fontFamily: 'Georgia',
+                        fontFamily: Brand.displayFace,
                         color: Brand.leaf,
                         fontWeight: FontWeight.w600)),
               )

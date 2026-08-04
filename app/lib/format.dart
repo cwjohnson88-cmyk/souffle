@@ -106,7 +106,7 @@ Future<bool> confirmDestructive(
     builder: (ctx) => AlertDialog(
       backgroundColor: Brand.paper,
       title: Text(title,
-          style: TextStyle(fontFamily: 'Georgia', color: Brand.ink)),
+          style: TextStyle(fontFamily: Brand.displayFace, color: Brand.ink)),
       content: Text(message,
           style: TextStyle(color: Brand.inkSoft, height: 1.45)),
       actions: [

@@ -14,7 +14,7 @@ class SavedScreen extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Saved', style: TextStyle(fontFamily: 'Georgia', fontSize: 22)),
+          title: const Text('Saved', style: TextStyle(fontFamily: Brand.displayFace, fontSize: 22)),
           bottom: TabBar(
             labelColor: Brand.leaf,
             indicatorColor: Brand.leaf,

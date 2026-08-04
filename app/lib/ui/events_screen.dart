@@ -26,7 +26,7 @@ class EventsScreen extends StatelessWidget {
       appBar: AppBar(
         centerTitle: false,
         title: const Text('Catering',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 24)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 24)),
         actions: [
           IconButton(
             icon: const Icon(Icons.calendar_month_outlined),
@@ -43,7 +43,7 @@ class EventsScreen extends StatelessWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Brand.leaf,
+        backgroundColor: Brand.leafFill,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('New event'),
@@ -77,7 +77,7 @@ class EventsScreen extends StatelessWidget {
             backgroundColor: Brand.gold.withValues(alpha: 0.2),
             child: Icon(Icons.celebration_outlined, color: Brand.wordGold)),
         title: Text(e.name.isEmpty ? 'Untitled event' : e.name,
-            style: const TextStyle(fontFamily: 'Georgia', fontSize: 17)),
+            style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
         subtitle: Text(
             [
               if (e.date.isNotEmpty) prettyDate(e.date),
@@ -98,7 +98,7 @@ class EventsScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Text('No events yet',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
             const SizedBox(height: 8),
             Text(
               'Plan a wedding, a party, or a catering job. Build a menu from '
@@ -128,11 +128,11 @@ class EventDetailScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             title: Text(e.name.isEmpty ? 'Event' : e.name,
-                style: const TextStyle(fontFamily: 'Georgia', fontSize: 20)),
+                style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 20)),
             actions: [_menu(context, e)],
           ),
           floatingActionButton: FloatingActionButton.extended(
-            backgroundColor: Brand.leaf,
+            backgroundColor: Brand.leafFill,
             foregroundColor: Colors.white,
             icon: const Icon(Icons.restaurant_menu),
             label: const Text('Add dish'),
@@ -257,7 +257,7 @@ class EventDetailScreen extends StatelessWidget {
                   fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
           Text(_money(value),
               style: TextStyle(
-                  fontFamily: 'Georgia',
+                  fontFamily: Brand.displayFace,
                   fontSize: bold ? 17 : 15,
                   fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
                   color: color)),
@@ -272,7 +272,7 @@ class EventDetailScreen extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: Brand.paper,
         title: const Text('Record a payment',
-            style: TextStyle(fontFamily: 'Georgia')),
+            style: TextStyle(fontFamily: Brand.displayFace)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
               controller: label,
@@ -294,7 +294,7 @@ class EventDetailScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(ctx),
               child: Text('Cancel', style: TextStyle(color: Brand.muted))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+            style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
             onPressed: () {
               final a = double.tryParse(amount.text.trim()) ?? 0;
               if (a <= 0) return;
@@ -346,7 +346,7 @@ class EventDetailScreen extends StatelessWidget {
           ListTile(
             dense: true,
             title: Text('${r.qty} × ${r.name}',
-                style: const TextStyle(fontFamily: 'Georgia', fontSize: 15)),
+                style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 15)),
             subtitle: r.unitCost > 0
                 ? Text('${_money(r.unitCost)} each', style: TextStyle(color: Brand.muted, fontSize: 12))
                 : null,
@@ -378,7 +378,7 @@ class EventDetailScreen extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: Brand.paper,
         title: Text(existing == null ? 'Add rental item' : 'Edit item',
-            style: const TextStyle(fontFamily: 'Georgia')),
+            style: const TextStyle(fontFamily: Brand.displayFace)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
               controller: name,
@@ -412,7 +412,7 @@ class EventDetailScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(ctx),
               child: Text('Cancel', style: TextStyle(color: Brand.muted))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+            style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
             onPressed: () {
               final n = name.text.trim();
               if (n.isEmpty) return;
@@ -494,7 +494,7 @@ class EventDetailScreen extends StatelessWidget {
           ListTile(
             dense: true,
             title: Text('${s.count} × ${s.role}',
-                style: const TextStyle(fontFamily: 'Georgia', fontSize: 15)),
+                style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 15)),
             subtitle: Text('${_num(s.hours)}h @ ${_money(s.hourlyRate)}/h',
                 style: TextStyle(color: Brand.muted, fontSize: 12)),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -527,7 +527,7 @@ class EventDetailScreen extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: Brand.paper,
         title: Text(existing == null ? 'Add staff' : 'Edit staff',
-            style: const TextStyle(fontFamily: 'Georgia')),
+            style: const TextStyle(fontFamily: Brand.displayFace)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
               controller: role,
@@ -572,7 +572,7 @@ class EventDetailScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(ctx),
               child: Text('Cancel', style: TextStyle(color: Brand.muted))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+            style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
             onPressed: () {
               final r = role.text.trim();
               if (r.isEmpty) return;
@@ -675,7 +675,7 @@ class EventDetailScreen extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: Text('$count $diet',
-              style: TextStyle(fontFamily: 'Georgia', color: Brand.ink)),
+              style: TextStyle(fontFamily: Brand.displayFace, color: Brand.ink)),
         ),
         Text(
             e.dishes.isEmpty
@@ -773,7 +773,7 @@ class EventDetailScreen extends StatelessWidget {
         builder: (ctx, setLocal) => AlertDialog(
           backgroundColor: Brand.paper,
           title:
-              const Text('New task', style: TextStyle(fontFamily: 'Georgia')),
+              const Text('New task', style: TextStyle(fontFamily: Brand.displayFace)),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
               controller: ctrl,
@@ -811,7 +811,7 @@ class EventDetailScreen extends StatelessWidget {
                 onPressed: () => Navigator.pop(ctx),
                 child: Text('Cancel', style: TextStyle(color: Brand.muted))),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+              style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
               onPressed: () {
                 final t = ctrl.text.trim();
                 if (t.isNotEmpty) {
@@ -898,7 +898,7 @@ class EventDetailScreen extends StatelessWidget {
     Widget stat(String v, String label) => Column(children: [
           Text(v,
               style: TextStyle(
-                  fontFamily: 'Georgia',
+                  fontFamily: Brand.displayFace,
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
                   color: Brand.ink)),
@@ -945,7 +945,7 @@ class EventDetailScreen extends StatelessWidget {
                     fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
             Text(_money(value),
                 style: TextStyle(
-                    fontFamily: 'Georgia',
+                    fontFamily: Brand.displayFace,
                     fontSize: bold ? 17 : 15,
                     fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
                     color: color ?? Brand.ink)),
@@ -1058,7 +1058,7 @@ class EventDetailScreen extends StatelessWidget {
                                   color: Brand.muted, fontSize: 11.5)),
                           Text('${_money(v)}/head',
                               style: TextStyle(
-                                  fontFamily: 'Georgia',
+                                  fontFamily: Brand.displayFace,
                                   fontSize: 20,
                                   fontWeight: FontWeight.w700,
                                   color: Brand.leaf)),
@@ -1079,7 +1079,7 @@ class EventDetailScreen extends StatelessWidget {
           return AlertDialog(
             backgroundColor: Brand.paper,
             title: const Text('Price this event',
-                style: TextStyle(fontFamily: 'Georgia')),
+                style: TextStyle(fontFamily: Brand.displayFace)),
             content: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 bd('Food / head', foodPerHead),
@@ -1093,7 +1093,7 @@ class EventDetailScreen extends StatelessWidget {
                           color: Brand.ink, fontWeight: FontWeight.w700)),
                   Text(_money(allIn),
                       style: TextStyle(
-                          fontFamily: 'Georgia',
+                          fontFamily: Brand.displayFace,
                           fontWeight: FontWeight.w700,
                           color: Brand.ink)),
                 ]),
@@ -1172,7 +1172,7 @@ class EventDetailScreen extends StatelessWidget {
       dense: true,
       leading: r == null ? null : RecipeThumb(r, size: 40),
       title: Text(r?.name.isEmpty ?? true ? 'Recipe removed' : r!.name,
-          style: const TextStyle(fontFamily: 'Georgia', fontSize: 15)),
+          style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 15)),
       subtitle: Text('${d.servings} servings',
           style: TextStyle(color: Brand.muted, fontSize: 12)),
       onTap: r == null
@@ -1215,7 +1215,7 @@ class EventDetailScreen extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.only(bottom: 4),
             child: Text('Add which book?',
-                style: TextStyle(fontFamily: 'Georgia', fontSize: 17)),
+                style: TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
           ),
           for (final c in store.collections)
             ListTile(
@@ -1238,7 +1238,7 @@ class EventDetailScreen extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.only(bottom: 4),
             child: Text('As which course?',
-                style: TextStyle(fontFamily: 'Georgia', fontSize: 17)),
+                style: TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
           ),
           for (final c in CateringEvent.courses)
             ListTile(title: Text(c), onTap: () => Navigator.pop(ctx, c)),
@@ -1273,7 +1273,7 @@ class EventDetailScreen extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.only(bottom: 4),
             child: Text('Which course?',
-                style: TextStyle(fontFamily: 'Georgia', fontSize: 17)),
+                style: TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
           ),
           for (final c in CateringEvent.courses)
             ListTile(title: Text(c), onTap: () => Navigator.pop(ctx, c)),
@@ -1299,7 +1299,7 @@ class EventDetailScreen extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: Brand.paper,
         title: const Text('Servings & cost',
-            style: TextStyle(fontFamily: 'Georgia')),
+            style: TextStyle(fontFamily: Brand.displayFace)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
             controller: servings,
@@ -1325,7 +1325,7 @@ class EventDetailScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(ctx),
               child: Text('Cancel', style: TextStyle(color: Brand.muted))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+            style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
             onPressed: () {
               d.servings = int.tryParse(servings.text.trim()) ?? d.servings;
               d.costPerServing = double.tryParse(cost.text.trim()) ?? 0;
@@ -1365,7 +1365,7 @@ class _EventShoppingScreenState extends State<EventShoppingScreen> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Event shopping',
-                style: TextStyle(fontFamily: 'Georgia', fontSize: 20)),
+                style: TextStyle(fontFamily: Brand.displayFace, fontSize: 20)),
             actions: [
               IconButton(
                 icon: const Icon(Icons.ios_share),
@@ -1481,7 +1481,7 @@ class _DietarySheetState extends State<_DietarySheet> {
               children: [
                 Text('Guests by diet',
                     style: TextStyle(
-                        fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                        fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
                 const SizedBox(height: 12),
                 for (final d in _diets)
                   Padding(
@@ -1513,7 +1513,7 @@ class _DietarySheetState extends State<_DietarySheet> {
                 const SizedBox(height: 8),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                      backgroundColor: Brand.leaf,
+                      backgroundColor: Brand.leafFill,
                       minimumSize: const Size.fromHeight(48)),
                   onPressed: _save,
                   child: const Text('Save'),
@@ -1612,10 +1612,10 @@ class _EventEditSheetState extends State<_EventEditSheet> {
             ListTile(
               leading: CircleAvatar(
                 radius: 18,
-                backgroundColor: Brand.leaf,
+                backgroundColor: Brand.leafFill,
                 child: Text(c.initial,
                     style: const TextStyle(
-                        color: Colors.white, fontFamily: 'Georgia')),
+                        color: Colors.white, fontFamily: Brand.displayFace)),
               ),
               title: Text(c.name),
               subtitle: Text(c.kind, style: TextStyle(color: Brand.muted)),
@@ -1675,7 +1675,7 @@ class _EventEditSheetState extends State<_EventEditSheet> {
               children: [
                 Text(widget.isNew ? 'New event' : 'Event details',
                     style: TextStyle(
-                        fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                        fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
                 const SizedBox(height: 14),
                 _field(_name, 'Event name (e.g. Chen–Lee Wedding)',
                     autofocus: widget.isNew),
@@ -1786,7 +1786,7 @@ class _EventEditSheetState extends State<_EventEditSheet> {
                 const SizedBox(height: 18),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                      backgroundColor: Brand.leaf,
+                      backgroundColor: Brand.leafFill,
                       minimumSize: const Size.fromHeight(50)),
                   onPressed: _save,
                   child: Text(widget.isNew ? 'Create event' : 'Save'),

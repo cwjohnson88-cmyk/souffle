@@ -1,35 +1,133 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-/// Palette + text styles carried over from the printed book, now theme-aware.
-/// [dark] is set from the user's theme choice before the tree builds; the color
-/// getters return the light or dark value accordingly.
+/// Soufflé brand system — the "Cellar" palette and the Marcellus / Spectral
+/// type pairing, per the design package.
+///
+/// [dark] is set from the user's theme choice before the tree builds; the
+/// colour getters return the light or dark value accordingly.
 class Brand {
   static bool dark = false;
 
-  // warm cream in light, warm charcoal in dark — never pure black/white
-  static Color get paper => dark ? const Color(0xFF191712) : const Color(0xFFFBFAF6);
-  static Color get ink => dark ? const Color(0xFFECEAE0) : const Color(0xFF1C1F1B);
-  static Color get inkSoft => dark ? const Color(0xFFD8D5CA) : const Color(0xFF2A2E28);
-  static Color get inkQuiet => dark ? const Color(0xFFC6C3B8) : const Color(0xFF33372F);
-  static Color get leaf => dark ? const Color(0xFF9DBE9A) : const Color(0xFF2E4A33);
-  static Color get chili => dark ? const Color(0xFFE0876B) : const Color(0xFFA83A2B);
-  static Color get gold => dark ? const Color(0xFFE0BE5C) : const Color(0xFFD9B44A);
-  static Color get muted => dark ? const Color(0xFF9A968B) : const Color(0xFF71756C);
-  static Color get rule => dark ? const Color(0xFF34322A) : const Color(0xFFDEDCD3);
-  static Color get wash => dark ? const Color(0xFF221F19) : const Color(0xFFF1F0E6);
+  // ---------------------------------------------------------------- colour
+  /// App background. Warm cream paper in light, near-black green in dark —
+  /// never pure white or pure black.
+  static Color get paper =>
+      dark ? const Color(0xFF12180F) : const Color(0xFFF4EFE4);
+
+  /// Panel and nav-bar fills.
+  static Color get wash =>
+      dark ? const Color(0xFF1B211A) : const Color(0xFFEDE7D8);
+
+  /// Body text. 14.30:1 on paper.
+  static Color get ink =>
+      dark ? const Color(0xFFE8E4D6) : const Color(0xFF1B211C);
+
+  /// Two steps between ink and muted. Derived — the package specifies the
+  /// ends of that range but not the middle.
+  static Color get inkSoft =>
+      dark ? const Color(0xFFDCD8CA) : const Color(0xFF2E342D);
+  static Color get inkQuiet =>
+      dark ? const Color(0xFFCFCBBE) : const Color(0xFF3F443C);
+
+  /// Secondary text, values, captions. 5.55:1 on paper.
+  static Color get muted =>
+      dark ? const Color(0xFF9A9C8C) : const Color(0xFF5C6157);
+
+  /// Every divider and rule in the UI.
+  static Color get rule =>
+      dark ? const Color(0xFF26301F) : const Color(0xFFE4DCC9);
+
+  /// The deep green ground: icon background, sidebar, primary buttons.
+  ///
+  /// This is a FILL, not a text colour. It is the same value in both themes,
+  /// so it is unreadable as text on the dark paper — use [leaf] for text and
+  /// icons.
+  static const Color leafFill = Color(0xFF1B3021);
+
+  /// Darkest ground — dark-theme paper and the splash.
+  static const Color inkGreen = Color(0xFF12180F);
+
+  /// The accent for TEXT and ICONS. Deep green on light paper; the package's
+  /// dark palette contains no light green, so the dark accent is brass.
+  static Color get leaf =>
+      dark ? const Color(0xFFD6B265) : const Color(0xFF1B3021);
+
+  /// The wordmark and the mark. Do not use below 24px — it measures 4.38:1;
+  /// [brassText] is the small-text value.
+  static Color get wordGold =>
+      dark ? const Color(0xFFD6B265) : const Color(0xFF8A6A2E);
+
+  /// Rules, secondary buttons, selected states.
+  static const Color brass = Color(0xFFB08D3F);
+
+  /// Brass used as small text — darkened to clear AA (5.41:1 on paper).
+  static Color get brassText =>
+      dark ? const Color(0xFFD6B265) : const Color(0xFF7A5C24);
+
+  /// Kept for call sites that used the old accent gold.
+  static Color get gold => dark ? const Color(0xFFD6B265) : brass;
+
+  /// Destructive actions and allergy warnings only. Never decorative.
+  static Color get chili =>
+      dark ? const Color(0xFFE0876B) : const Color(0xFFA83A2B);
+
+  // ------------------------------------------------------------ typography
+  /// Display only — one weight, no italic, never more than about five words.
+  static const String displayFace = 'Marcellus';
+
+  /// Everything else.
+  static const String textFace = 'Spectral';
+
+  /// Screen and record titles.
+  static TextStyle get display => TextStyle(
+      fontFamily: displayFace,
+      fontSize: 22,
+      letterSpacing: 0.66,
+      color: ink,
+      fontFeatures: const [FontFeature.liningFigures()]);
+
+  /// Small-caps section label. Brass rather than green — the package moves the
+  /// accent for small text to brass.
+  static TextStyle get eyebrow => TextStyle(
+      fontFamily: displayFace,
+      fontSize: 11,
+      letterSpacing: 2.2,
+      color: brassText);
+
+  /// Lists and tables — tabular figures so columns of money line up.
+  static TextStyle get tabular => TextStyle(
+      fontFamily: textFace,
+      fontSize: 14,
+      height: 1.45,
+      color: ink,
+      fontFeatures: const [
+        FontFeature.liningFigures(),
+        FontFeature.tabularFigures()
+      ]);
+
+  /// Caption and note.
+  static TextStyle get caption => TextStyle(
+      fontFamily: textFace,
+      fontSize: 13,
+      fontStyle: FontStyle.italic,
+      color: muted);
+
+  /// Legacy name carried over from the fork — kept so old call sites compile.
+  static TextStyle get thai => TextStyle(color: leaf, height: 1.6);
 
   static ThemeData themeFor(bool d) {
-    final bg = d ? const Color(0xFF191712) : const Color(0xFFFBFAF6);
-    final fg = d ? const Color(0xFFECEAE0) : const Color(0xFF1C1F1B);
+    final bg = d ? const Color(0xFF12180F) : const Color(0xFFF4EFE4);
+    final fg = d ? const Color(0xFFE8E4D6) : const Color(0xFF1B211C);
     final base = ThemeData(
       useMaterial3: true,
       brightness: d ? Brightness.dark : Brightness.light,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF2E4A33),
+        seedColor: leafFill,
         brightness: d ? Brightness.dark : Brightness.light,
       ).copyWith(surface: bg),
       scaffoldBackgroundColor: bg,
-      fontFamily: 'Georgia',
+      fontFamily: textFace, // Spectral unless a widget asks for display
     );
     return base.copyWith(
       appBarTheme: AppBarTheme(
@@ -39,54 +137,102 @@ class Brand {
         elevation: 0,
         centerTitle: true,
       ),
-      textTheme: base.textTheme.apply(bodyColor: fg, displayColor: fg),
+      textTheme:
+          _lining(base.textTheme.apply(bodyColor: fg, displayColor: fg)),
+      dividerTheme: DividerThemeData(
+          color: d ? const Color(0xFF26301F) : const Color(0xFFE4DCC9)),
     );
   }
 
-  static TextStyle get display => TextStyle(
-      fontFamily: 'Georgia', fontWeight: FontWeight.w500, color: ink, height: 1.05);
-  static TextStyle get eyebrow => TextStyle(
-      fontSize: 11, letterSpacing: 2.4, color: muted, fontWeight: FontWeight.w600);
-  static TextStyle get thai => TextStyle(color: leaf, height: 1.6);
+  /// Ask for lining figures explicitly. Spectral already defaults to them —
+  /// its zeros are just unusually wide and round, which reads as old-style at
+  /// a glance. Stating it means a future font swap can't silently drop
+  /// x-height zeros into the money columns.
+  static TextTheme _lining(TextTheme t) {
+    const f = [FontFeature.liningFigures()];
+    TextStyle? w(TextStyle? s) => s?.copyWith(fontFeatures: f);
+    return TextTheme(
+      displayLarge: w(t.displayLarge),
+      displayMedium: w(t.displayMedium),
+      displaySmall: w(t.displaySmall),
+      headlineLarge: w(t.headlineLarge),
+      headlineMedium: w(t.headlineMedium),
+      headlineSmall: w(t.headlineSmall),
+      titleLarge: w(t.titleLarge),
+      titleMedium: w(t.titleMedium),
+      titleSmall: w(t.titleSmall),
+      bodyLarge: w(t.bodyLarge),
+      bodyMedium: w(t.bodyMedium),
+      bodySmall: w(t.bodySmall),
+      labelLarge: w(t.labelLarge),
+      labelMedium: w(t.labelMedium),
+      labelSmall: w(t.labelSmall),
+    );
+  }
 
-  /// A gold that stays legible on its background: deep antique-gold on the light
-  /// paper, bright gold on the dark charcoal.
-  static Color get wordGold =>
-      dark ? const Color(0xFFE6C05E) : const Color(0xFF9A7A1E);
-
-  /// The Soufflé wordmark, in the book's Fraunces display serif with the
-  /// tagline beneath. Used on the home header (and later the
-  /// splash). [size] drives the Latin cap height; the Thai scales with it.
+  // -------------------------------------------------------------- wordmark
+  /// The Soufflé wordmark: letterspaced inscriptional capitals between two
+  /// hairline rules, with the accent on the É.
+  ///
+  /// Tracking is 0.26em, tightening to 0.20em below 24px. The rules span the
+  /// tracked width of the word, with the trailing track subtracted so the word
+  /// sits optically centred between them.
+  ///
+  /// The mark never scales with the user's font-size setting — it is a logo.
   static Widget wordmark({double size = 22, bool tagline = true}) {
-    final g = wordGold;
+    final track = size >= 24 ? 0.26 : 0.20;
+    final ls = size * track;
+    final style = TextStyle(
+      fontFamily: displayFace,
+      fontSize: size,
+      letterSpacing: ls,
+      height: 1.0,
+      color: wordGold,
+    );
+    // Measure so the rules match the tracked word exactly.
+    final tp = TextPainter(
+      text: TextSpan(text: 'SOUFFLÉ', style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+    )..layout();
+    final wordWidth = tp.width - ls; // drop the trailing track
+    final capHeight = size * 0.70;
+    // 1.6% of cap height, floored at a whole logical pixel so it can never
+    // round to a half pixel and grey out on Android.
+    final hair = math.max(capHeight * 0.016, 1.0);
+    final gap = size * 0.30;
+
+    Widget hairline() => SizedBox(
+        width: wordWidth, height: hair, child: ColoredBox(color: wordGold));
+
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      Text(
-        'Soufflé',
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontFamily: 'Fraunces',
-          fontVariations: const [
-            FontVariation('opsz', 72),   // display optical size — lush contrast
-            FontVariation('wght', 560),
-            FontVariation('SOFT', 0),
-          ],
-          fontSize: size,
-          height: 1.02,
-          letterSpacing: 0.2,
-          color: g,
-        ),
+      hairline(),
+      SizedBox(height: gap),
+      SizedBox(
+        width: wordWidth,
+        child: Text('SOUFFLÉ',
+            style: style,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.visible,
+            textScaler: TextScaler.noScaling),
       ),
+      SizedBox(height: gap),
+      hairline(),
       if (tagline) ...[
-        SizedBox(height: size * 0.14),
+        SizedBox(height: size * 0.40),
         Text(
-          'composed to perfection',
+          'compose to perfection',
           textAlign: TextAlign.center,
+          textScaler: TextScaler.noScaling,
           style: TextStyle(
-              color: leaf,
-              fontSize: size * 0.34,
-              letterSpacing: 1.5,
-              fontStyle: FontStyle.italic,
-              height: 1.0),
+            fontFamily: textFace,
+            fontStyle: FontStyle.italic,
+            fontSize: size * 0.36,
+            letterSpacing: size * 0.036,
+            height: 1.0,
+            color: muted,
+          ),
         ),
       ],
     ]);

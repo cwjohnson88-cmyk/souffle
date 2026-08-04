@@ -29,7 +29,7 @@ Future<void> showNewRecipeSheet(BuildContext context) async {
             alignment: Alignment.centerLeft,
             child: Text('Add to your cookbook',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
           ),
         ),
         _opt(ctx, Icons.photo_camera_outlined, 'Snap a dish',
@@ -72,7 +72,7 @@ Widget _opt(BuildContext ctx, IconData icon, String title, String sub,
           backgroundColor: Brand.wash,
           child: Icon(icon, color: Brand.leaf)),
       title: Text(title,
-          style: const TextStyle(fontFamily: 'Georgia', fontSize: 17)),
+          style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
       subtitle: Text(sub,
           style: TextStyle(color: Brand.muted, fontSize: 12.5, height: 1.3)),
       onTap: () => Navigator.pop(ctx, val),
@@ -157,7 +157,7 @@ Future<void> _scanARecipe(BuildContext context) async {
                     strokeWidth: 2, color: Brand.leaf)),
             const SizedBox(width: 18),
             Text('Reading your recipe…',
-                style: TextStyle(fontFamily: 'Georgia', color: Brand.ink)),
+                style: TextStyle(fontFamily: Brand.displayFace, color: Brand.ink)),
           ]),
         ),
       ),
@@ -239,7 +239,7 @@ class _LabelSheetState extends State<_LabelSheet> {
                   Expanded(
                     child: Text('Nice shot. What is it?',
                         style: TextStyle(
-                            fontFamily: 'Georgia',
+                            fontFamily: Brand.displayFace,
                             fontSize: 20,
                             color: Brand.ink)),
                   ),
@@ -277,7 +277,7 @@ class _LabelSheetState extends State<_LabelSheet> {
                 const SizedBox(height: 20),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                      backgroundColor: Brand.leaf,
+                      backgroundColor: Brand.leafFill,
                       minimumSize: const Size.fromHeight(50)),
                   onPressed: _save,
                   child: const Text('Save to cookbook'),
@@ -303,7 +303,7 @@ class _LabelSheetState extends State<_LabelSheet> {
         autofocus: autofocus,
         textCapitalization: TextCapitalization.sentences,
         style: big
-            ? const TextStyle(fontFamily: 'Georgia', fontSize: 20)
+            ? const TextStyle(fontFamily: Brand.displayFace, fontSize: 20)
             : TextStyle(color: Brand.ink),
         decoration: InputDecoration(
           hintText: hint,

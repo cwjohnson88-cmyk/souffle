@@ -22,7 +22,7 @@ class RecipesScreen extends StatelessWidget {
       appBar: AppBar(
         centerTitle: false,
         title: const Text('Recipes',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 24)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 24)),
         actions: [
           IconButton(
             icon: const Icon(Icons.search),
@@ -46,7 +46,7 @@ class RecipesScreen extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _create(context),
-        backgroundColor: Brand.leaf,
+        backgroundColor: Brand.leafFill,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('New recipe'),
@@ -79,7 +79,7 @@ class RecipesScreen extends StatelessWidget {
             const SizedBox(height: 16),
             Text('Your cookbook is empty',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
             const SizedBox(height: 8),
             Text(
               'Snap a dish, look one up, or create a recipe from scratch — '
@@ -89,7 +89,7 @@ class RecipesScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: Brand.leaf),
+              style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
               onPressed: () => _create(context),
               icon: const Icon(Icons.add),
               label: const Text('Create a recipe'),
@@ -114,7 +114,7 @@ class _ResumeCard extends StatelessWidget {
         leading: RecipeThumb(recipe, size: 54),
         title: Text('Continue where you left off', style: Brand.eyebrow),
         subtitle: Text(recipe.name.isEmpty ? 'Untitled recipe' : recipe.name,
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 17, color: Brand.ink)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 17, color: Brand.ink)),
         trailing: Icon(Icons.arrow_forward, color: Brand.leaf),
         onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => RecipeScreen.single(recipe))),

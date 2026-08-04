@@ -38,10 +38,19 @@ flutter_launcher_icons:
 flutter:
   uses-material-design: true
   fonts:
-    - family: Fraunces
+    # Display only - inscriptional capitals for the wordmark, titles and labels
+    - family: Marcellus
       fonts:
-        - asset: fonts/Fraunces.ttf
-        - asset: fonts/Fraunces-Italic.ttf
+        - asset: fonts/Marcellus-Regular.ttf
+    # Everything else. Bundled so Android stops falling back to a sans-serif.
+    - family: Spectral
+      fonts:
+        - asset: fonts/Spectral-Regular.ttf
+        - asset: fonts/Spectral-Italic.ttf
           style: italic
+        - asset: fonts/Spectral-Medium.ttf
+          weight: 500
+        - asset: fonts/Spectral-SemiBold.ttf
+          weight: 600
   assets:
     - assets/data/strings.json

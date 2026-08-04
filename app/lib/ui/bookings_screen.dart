@@ -34,10 +34,10 @@ class BookingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Bookings',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 22)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 22)),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Brand.leaf,
+        backgroundColor: Brand.leafFill,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('New event'),
@@ -150,7 +150,7 @@ class BookingsScreen extends StatelessWidget {
                   children: [
                     Text(e.name.isEmpty ? 'Untitled event' : e.name,
                         style:
-                            const TextStyle(fontFamily: 'Georgia', fontSize: 16)),
+                            const TextStyle(fontFamily: Brand.displayFace, fontSize: 16)),
                     const SizedBox(height: 2),
                     Text(meta.join(' · '),
                         style: TextStyle(color: Brand.muted, fontSize: 12.5)),
@@ -203,7 +203,7 @@ class BookingsScreen extends StatelessWidget {
         Text(day.isEmpty ? '·' : day,
             style: TextStyle(
                 color: Brand.ink,
-                fontFamily: 'Georgia',
+                fontFamily: Brand.displayFace,
                 fontSize: 19,
                 height: 1.0)),
       ]),
@@ -247,7 +247,7 @@ class BookingsScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Text('No bookings yet',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 20, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 20, color: Brand.ink)),
             const SizedBox(height: 8),
             Text(
               'Every catering event and private-chef booking shows up here on a '

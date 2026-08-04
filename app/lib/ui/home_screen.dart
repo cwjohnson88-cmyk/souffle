@@ -56,7 +56,7 @@ class HomeScreen extends StatelessWidget {
   // ---- quick actions ----
   Widget _quickActions(BuildContext context) => Row(children: [
         Expanded(
-          child: _action(context, Icons.add, 'Add a recipe', Brand.leaf,
+          child: _action(context, Icons.add, 'Add a recipe', Brand.leafFill,
               () => showNewRecipeSheet(context)),
         ),
         const SizedBox(width: 12),
@@ -76,7 +76,14 @@ class HomeScreen extends StatelessWidget {
 
   Widget _action(BuildContext context, IconData icon, String label, Color color,
           VoidCallback onTap) =>
-      Material(
+      Builder(builder: (context) {
+        // Pick the foreground from the fill: white sits on the deep green,
+        // but on the light brass of the dark theme it drops to ~2:1, so those
+        // tiles take the dark ground instead.
+        final fg = ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+            ? Colors.white
+            : Brand.inkGreen;
+        return Material(
         color: color,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
@@ -85,18 +92,19 @@ class HomeScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
             child: Column(children: [
-              Icon(icon, color: Colors.white, size: 26),
+              Icon(icon, color: fg, size: 26),
               const SizedBox(height: 8),
               Text(label,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontFamily: 'Georgia',
+                  style: TextStyle(
+                      color: fg,
+                      fontFamily: Brand.displayFace,
                       fontSize: 15,
                       fontWeight: FontWeight.w600)),
             ]),
           ),
         ),
       );
+      });
 
   // ---- section header with a "see all" affordance ----
   Widget _header(String title, String action, VoidCallback onTap) => Padding(
@@ -153,7 +161,7 @@ class HomeScreen extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                  fontFamily: 'Georgia',
+                                  fontFamily: Brand.displayFace,
                                   fontSize: 13,
                                   height: 1.2)),
                         ),
@@ -184,7 +192,7 @@ class HomeScreen extends StatelessWidget {
                 dense: true,
                 leading: RecipeThumb(m.recipe, size: 40),
                 title: Text(m.recipe.name,
-                    style: const TextStyle(fontFamily: 'Georgia', fontSize: 15)),
+                    style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 15)),
                 subtitle: Text('${_dayLabel(m.day)} · ${m.slot}',
                     style: TextStyle(color: Brand.muted, fontSize: 12)),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(
@@ -217,7 +225,7 @@ class HomeScreen extends StatelessWidget {
                     child: Icon(Icons.celebration_outlined,
                         color: Brand.wordGold)),
                 title: Text(e.name.isEmpty ? 'Untitled event' : e.name,
-                    style: const TextStyle(fontFamily: 'Georgia', fontSize: 16)),
+                    style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 16)),
                 subtitle: Text(
                     [
                       if (e.date.isNotEmpty) e.date,

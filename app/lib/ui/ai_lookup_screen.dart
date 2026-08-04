@@ -53,7 +53,7 @@ class _AiLookupScreenState extends State<AiLookupScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Look it up',
-            style: TextStyle(fontFamily: 'Georgia', fontSize: 20)),
+            style: TextStyle(fontFamily: Brand.displayFace, fontSize: 20)),
       ),
       body: AbsorbPointer(
         absorbing: _busy,
@@ -64,7 +64,7 @@ class _AiLookupScreenState extends State<AiLookupScreen> {
             const SizedBox(height: 12),
             Text('Recreate a dish',
                 style: TextStyle(
-                    fontFamily: 'Georgia', fontSize: 24, color: Brand.ink)),
+                    fontFamily: Brand.displayFace, fontSize: 24, color: Brand.ink)),
             const SizedBox(height: 6),
             Text(
               'Describe something you ate and the AI will build a recipe for it — '
@@ -87,7 +87,7 @@ class _AiLookupScreenState extends State<AiLookupScreen> {
               ),
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                  backgroundColor: Brand.leaf,
+                  backgroundColor: Brand.leafFill,
                   minimumSize: const Size.fromHeight(52)),
               onPressed: _busy ? null : _go,
               icon: _busy

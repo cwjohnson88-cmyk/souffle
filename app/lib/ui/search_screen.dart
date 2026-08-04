@@ -138,7 +138,7 @@ class _SearchScreenState extends State<SearchScreen> {
             backgroundColor: Brand.gold.withValues(alpha: 0.2),
             child: Icon(Icons.celebration_outlined, color: Brand.wordGold)),
         title: Text(e.name.isEmpty ? 'Untitled event' : e.name,
-            style: const TextStyle(fontFamily: 'Georgia', fontSize: 16)),
+            style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 16)),
         subtitle: Text(
             [
               if (e.date.isNotEmpty) e.date,
