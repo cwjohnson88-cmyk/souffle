@@ -23,12 +23,17 @@ class Brand {
   static Color get ink =>
       dark ? const Color(0xFFE8E4D6) : const Color(0xFF1B211C);
 
-  /// Two steps between ink and muted. Derived — the package specifies the
-  /// ends of that range but not the middle.
+  /// Recessed secondary prose. One step, per the ruling — both legacy tokens
+  /// resolve to it so nothing has to be renamed at 27 call sites.
   static Color get inkSoft =>
-      dark ? const Color(0xFFDCD8CA) : const Color(0xFF2E342D);
-  static Color get inkQuiet =>
-      dark ? const Color(0xFFCFCBBE) : const Color(0xFF3F443C);
+      dark ? const Color(0xFFC9CCBB) : const Color(0xFF3B4038);
+  static Color get inkQuiet => inkSoft;
+
+  /// Placeholder labels on empty states, and disabled controls. NOT a text
+  /// colour — it deliberately does not clear AA, which is correct for
+  /// disabled and the reason nothing readable may use it.
+  static Color get faint =>
+      dark ? const Color(0xFF7C8474) : const Color(0xFF9A9483);
 
   /// Secondary text, values, captions. 5.55:1 on paper.
   static Color get muted =>
@@ -72,6 +77,15 @@ class Brand {
   static Color get chili =>
       dark ? const Color(0xFFE0876B) : const Color(0xFFA83A2B);
 
+  /// The foreground for anything sitting ON a filled surface.
+  ///
+  /// Paper on the greens, ink green on the metals. There is no case in this
+  /// identity where white sits on a metal — white on #D6B265 measures ~2:1.
+  static Color onFill(Color fill) =>
+      ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
+          ? const Color(0xFFF4EFE4)
+          : const Color(0xFF12180F);
+
   // ------------------------------------------------------------ typography
   /// Display only — one weight, no italic, never more than about five words.
   static const String displayFace = 'Marcellus';
@@ -87,13 +101,11 @@ class Brand {
       color: ink,
       fontFeatures: const [FontFeature.liningFigures()]);
 
-  /// Small-caps section label. Brass rather than green — the package moves the
-  /// accent for small text to brass.
+  /// Small-caps section label. Structural, so it takes Leaf — brass small
+  /// text ([brassText]) is for the actionable things: filter chips, inline
+  /// "see all" links, chevrons, status-badge outlines.
   static TextStyle get eyebrow => TextStyle(
-      fontFamily: displayFace,
-      fontSize: 11,
-      letterSpacing: 2.2,
-      color: brassText);
+      fontFamily: displayFace, fontSize: 11, letterSpacing: 2.2, color: leaf);
 
   /// Lists and tables — tabular figures so columns of money line up.
   static TextStyle get tabular => TextStyle(
@@ -219,22 +231,40 @@ class Brand {
       ),
       SizedBox(height: gap),
       hairline(),
-      if (tagline) ...[
-        SizedBox(height: size * 0.40),
-        Text(
-          'compose to perfection',
-          textAlign: TextAlign.center,
-          textScaler: TextScaler.noScaling,
-          style: TextStyle(
-            fontFamily: textFace,
-            fontStyle: FontStyle.italic,
-            fontSize: size * 0.36,
-            letterSpacing: size * 0.036,
-            height: 1.0,
-            color: muted,
-          ),
-        ),
+      // Below an 11px tagline the ruling is to drop it rather than set it
+      // smaller.
+      if (tagline && size * 0.40 >= 11) ...[
+        SizedBox(height: size * 0.125),
+        _tagline(size * 0.40),
       ],
     ]);
+  }
+
+  /// The tagline, tracked 0.20em with the trailing track removed so it stays
+  /// optically centred under the rules. Lower case always.
+  static Widget _tagline(double size) {
+    final ls = size * 0.20;
+    final st = TextStyle(
+      fontFamily: textFace,
+      fontStyle: FontStyle.italic,
+      fontSize: size,
+      letterSpacing: ls,
+      height: 1.0,
+      color: muted,
+    );
+    final tp = TextPainter(
+      text: TextSpan(text: 'compose to perfection', style: st),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+    )..layout();
+    return SizedBox(
+      width: tp.width - ls,
+      child: Text('compose to perfection',
+          style: st,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.visible,
+          textScaler: TextScaler.noScaling),
+    );
   }
 }

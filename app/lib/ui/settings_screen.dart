@@ -114,9 +114,11 @@ class MoreScreen extends StatelessWidget {
                 onSelectionChanged: (s) => store.setThemeMode(s.first),
                 style: ButtonStyle(
                   foregroundColor: WidgetStateProperty.resolveWith((st) =>
-                      st.contains(WidgetState.selected) ? Colors.white : Brand.ink),
+                      st.contains(WidgetState.selected)
+                          ? Brand.onFill(Brand.leafFill)
+                          : Brand.ink),
                   backgroundColor: WidgetStateProperty.resolveWith((st) =>
-                      st.contains(WidgetState.selected) ? Brand.leaf : null),
+                      st.contains(WidgetState.selected) ? Brand.leafFill : null),
                 ),
               ),
             ),

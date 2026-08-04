@@ -24,7 +24,7 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 92,
-        title: Brand.wordmark(size: 24),
+        title: Brand.wordmark(size: 28),
         actions: [
           IconButton(
             icon: const Icon(Icons.grid_view),
@@ -77,12 +77,8 @@ class HomeScreen extends StatelessWidget {
   Widget _action(BuildContext context, IconData icon, String label, Color color,
           VoidCallback onTap) =>
       Builder(builder: (context) {
-        // Pick the foreground from the fill: white sits on the deep green,
-        // but on the light brass of the dark theme it drops to ~2:1, so those
-        // tiles take the dark ground instead.
-        final fg = ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-            ? Colors.white
-            : Brand.inkGreen;
+        // Palette rule: paper on the greens, ink green on the metals.
+        final fg = Brand.onFill(color);
         return Material(
         color: color,
         borderRadius: BorderRadius.circular(14),
