@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#1B3021</color>
-    <color name="launch_bg">#000000</color>
+    <!-- The icon's own ground, so the splash mark sits on it seamlessly.
+         Pure black broke the palette's "never pure black" rule. -->
+    <color name="launch_bg">#1B3021</color>
 </resources>
