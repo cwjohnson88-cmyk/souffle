@@ -72,10 +72,29 @@ const Map<String, dynamic> _recipeSchema = {
       'type': 'array',
       'items': {'type': 'string'}
     },
+    'tags': {
+      'type': 'array',
+      'items': {'type': 'string'}
+    },
     'notes': {'type': 'string'},
+    // The promise that nothing on the card is thrown away: anything the model
+    // could not place in a field above comes back here and is appended to the
+    // notes, where a person will see it.
+    'leftover': {'type': 'string'},
   },
   'required': ['name', 'ingredients', 'method'],
 };
+
+/// Told to every extraction path — scan, look-up and link import — so all
+/// three fill the same boxes to the same standard.
+const String _extractionRules =
+    'Keep each ingredient line exactly as written, including its amount '
+    '("225 g butter, softened"). Keep oven temperatures, tin sizes and pan '
+    'notes in the method step they belong to. Anything printed on the source '
+    'that does not fit a field — a byline, a story, a wine pairing, a '
+    'scribbled correction, a serving suggestion — goes in "leftover" '
+    'verbatim. Never discard text you cannot place, and never invent text '
+    'that is not there.';
 
 const String _systemPrompt =
     'You are a professional chef helping someone recreate a dish they ate. '
@@ -83,7 +102,9 @@ const String _systemPrompt =
     'clear, accurate home recipe. Use common measurements. Keep steps concise '
     'but complete. Set "heat" to how spicy the dish is on a 0-5 chilli scale '
     '(0 = not spicy). "subtitle" is a one-line descriptor. "headnote" is a '
-    'warm 1-2 sentence intro. Respond with a single JSON object only.';
+    'warm 1-2 sentence intro. '
+    '$_extractionRules '
+    'Respond with a single JSON object only.';
 
 /// Ask the AI to build a recipe from a free-text description. Returns an
 /// unsaved [Recipe] (fresh id + today's date) ready to open in the editor.
@@ -108,6 +129,7 @@ const String _importPrompt =
     '"subtitle" is a one-line descriptor, "headnote" a short 1-2 sentence '
     'intro (use the page\'s own intro if there is one). If the page has no '
     'recipe, return a JSON object with an empty "name" and empty arrays. '
+    '$_extractionRules '
     'Respond with a single JSON object only.';
 
 /// Fetch a web page and let the AI extract its recipe into the HfT boxes.
@@ -152,13 +174,15 @@ Future<Recipe> importRecipeFromUrl(String url) async {
 }
 
 const String _scanPrompt =
-    'You are a recipe parser. Extract the recipe shown in this image — it may '
-    'be a photo of a cookbook page, a printed or handwritten recipe card, or a '
-    'screenshot. Read all the text (including handwriting) and extract the '
-    'recipe faithfully into JSON: keep the original ingredient amounts and '
-    'steps, do not invent. Set "heat" 0-5 (0 if not spicy). If the image has no '
-    'recipe, return a JSON object with an empty "name" and empty arrays. '
-    'Respond with a single JSON object only.';
+    'You are reading a photograph of a recipe. It may be a cookbook page, a '
+    'printed or handwritten recipe card, a magazine clipping or a note. '
+    'Transcribe it into JSON. Read every word on the card, including '
+    'handwriting, anything in the margins and any second column. Keep the '
+    'original amounts and steps; do not invent, do not tidy, do not omit. '
+    'Set "heat" 0-5 (0 if not spicy). '
+    '$_extractionRules '
+    'If the image contains no recipe at all, return a JSON object with an '
+    'empty "name" and empty arrays. Respond with a single JSON object only.';
 
 /// Read a photo of a recipe (cookbook page, card, handwriting) with Gemini
 /// vision and extract it into the HfT boxes.
@@ -403,6 +427,12 @@ String _decodeEntities(String s) => s
     .replaceAll('&lt;', '<')
     .replaceAll('&gt;', '>');
 
+/// Turn a model's JSON into a [Recipe].
+///
+/// Exposed so the contract — especially the promise that nothing on a card is
+/// discarded — can be tested without a network call.
+Recipe recipeFromAiJson(Map j, String source) => _recipeFromAi(j, source);
+
 Recipe _recipeFromAi(Map j, String source) {
   final r = store.newDraft();
   r.name = (j['name'] as String? ?? '').trim();
@@ -412,7 +442,19 @@ Recipe _recipeFromAi(Map j, String source) {
   r.prep = (j['prep'] as num?)?.toInt();
   r.cook = (j['cook'] as num?)?.toInt();
   r.headnote = (j['headnote'] as String? ?? '').trim();
-  r.notes = (j['notes'] as String? ?? '').trim();
+  r.tags = ((j['tags'] as List?) ?? const [])
+      .map((e) => e.toString().trim())
+      .where((e) => e.isNotEmpty)
+      .toList();
+
+  // Nothing on the card is thrown away: whatever the model could not place
+  // lands in the notes, where a person will actually read it.
+  final notes = (j['notes'] as String? ?? '').trim();
+  final leftover = (j['leftover'] as String? ?? '').trim();
+  r.notes = [
+    if (notes.isNotEmpty) notes,
+    if (leftover.isNotEmpty && leftover != notes) 'From the card:\n$leftover',
+  ].join('\n\n');
   final ing = ((j['ingredients'] as List?) ?? const [])
       .map((e) => Ingredient(e.toString().trim()))
       .where((e) => e.text.isNotEmpty)

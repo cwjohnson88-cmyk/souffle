@@ -83,6 +83,28 @@ class Store extends ChangeNotifier {
     }
   }
 
+  /// The last id this run handed out, and how many times that same microsecond
+  /// has been asked for one.
+  int _lastIdStamp = 0;
+  int _idDedupe = 0;
+
+  /// A unique id.
+  ///
+  /// A bare `microsecondsSinceEpoch` is not unique: two calls inside the same
+  /// microsecond return the same number, and since every save replaces by id,
+  /// the second record would silently overwrite the first. Scanning two cards
+  /// quickly is exactly the case that hits it.
+  String newId(String prefix) {
+    final now = DateTime.now().microsecondsSinceEpoch;
+    if (now == _lastIdStamp) {
+      _idDedupe++;
+    } else {
+      _lastIdStamp = now;
+      _idDedupe = 0;
+    }
+    return _idDedupe == 0 ? '$prefix$now' : '$prefix$now-$_idDedupe';
+  }
+
   /// Decode a list blob, skipping individual malformed records rather than
   /// throwing away the whole section.
   void _eachRecord(String? raw, void Function(Map) add) {
@@ -265,7 +287,7 @@ class Store extends ChangeNotifier {
     final now = DateTime.now();
     final d =
         '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-    return Recipe(id: 'r${now.microsecondsSinceEpoch}', createdDate: d);
+    return Recipe(id: newId('r'), createdDate: d);
   }
 
   /// Insert or replace a recipe, then persist.
@@ -370,7 +392,7 @@ class Store extends ChangeNotifier {
 
   // ---- products / kitchen kit ----
   Product newProduct() =>
-      Product(id: 'p${DateTime.now().microsecondsSinceEpoch}');
+      Product(id: newId('p'));
 
   void saveProduct(Product p) {
     final i = products.indexWhere((e) => e.id == p.id);
@@ -394,7 +416,7 @@ class Store extends ChangeNotifier {
 
   // ---- collections / recipe books ----
   Collection newCollection() =>
-      Collection(id: 'c${DateTime.now().microsecondsSinceEpoch}');
+      Collection(id: newId('c'));
 
   void saveCollection(Collection c) {
     final i = collections.indexWhere((e) => e.id == c.id);
@@ -446,7 +468,7 @@ class Store extends ChangeNotifier {
 
   // ---- people / household ----
   Person newPerson() => Person(
-      id: 'per${DateTime.now().microsecondsSinceEpoch}',
+      id: newId('per'),
       color: people.length % 6);
 
   Person? personById(String id) {
@@ -669,7 +691,7 @@ class Store extends ChangeNotifier {
   }
 
   CateringEvent newEvent() =>
-      CateringEvent(id: 'ev${DateTime.now().microsecondsSinceEpoch}');
+      CateringEvent(id: newId('ev'));
 
   void saveEvent(CateringEvent e) {
     final i = events.indexWhere((x) => x.id == e.id);
@@ -693,7 +715,7 @@ class Store extends ChangeNotifier {
   String? duplicateEvent(String id) {
     final src = eventById(id);
     if (src == null) return null;
-    final copy = src.copy('ev${DateTime.now().microsecondsSinceEpoch}');
+    final copy = src.copy(newId('ev'));
     copy.name = '${src.name} (copy)';
     copy.date = '';
     for (final t in copy.tasks) {
@@ -723,7 +745,7 @@ class Store extends ChangeNotifier {
   }
 
   Client newClient() => Client(
-      id: 'cl${DateTime.now().microsecondsSinceEpoch}',
+      id: newId('cl'),
       createdDate: DateTime.now().toIso8601String().split('T').first);
 
   void saveClient(Client c) {
@@ -766,7 +788,7 @@ class Store extends ChangeNotifier {
     return null;
   }
 
-  Menu newMenu() => Menu(id: 'mn${DateTime.now().microsecondsSinceEpoch}');
+  Menu newMenu() => Menu(id: newId('mn'));
 
   void saveMenu(Menu m) {
     final i = menus.indexWhere((x) => x.id == m.id);
@@ -796,7 +818,7 @@ class Store extends ChangeNotifier {
   }
 
   PriceItem newPriceItem() =>
-      PriceItem(id: 'pi${DateTime.now().microsecondsSinceEpoch}');
+      PriceItem(id: newId('pi'));
 
   void savePriceItem(PriceItem p) {
     final i = priceBook.indexWhere((x) => x.id == p.id);
@@ -851,7 +873,7 @@ class Store extends ChangeNotifier {
   }
 
   OverheadItem newOverhead() =>
-      OverheadItem(id: 'oh${DateTime.now().microsecondsSinceEpoch}');
+      OverheadItem(id: newId('oh'));
 
   void saveOverhead(OverheadItem o) {
     final i = overhead.indexWhere((x) => x.id == o.id);

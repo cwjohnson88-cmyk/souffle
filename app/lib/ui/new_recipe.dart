@@ -107,9 +107,63 @@ Future<void> _snapADish(BuildContext context) async {
   }
 }
 
-/// Scan a recipe: pick a photo of a card/cookbook page → Gemini reads it →
-/// opens the editor pre-filled.
+/// Ask where the recipe is going before the camera opens.
+///
+/// It is asked first on purpose: you know what you are photographing when you
+/// are standing in front of it, and answering afterwards means reading the
+/// whole card again to remember. The answer also wins over anything the model
+/// infers — the person holding the card is the authority on where it belongs.
+///
+/// Returns the chosen category, '' for "decide later", or null if cancelled.
+Future<String?> _askCategory(BuildContext context) => showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Brand.paper,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('Where does this one go?',
+                style: TextStyle(
+                    fontFamily: Brand.displayFace,
+                    fontSize: 20,
+                    color: Brand.ink)),
+            const SizedBox(height: 4),
+            Text('Pick the course, then photograph the card.',
+                style: TextStyle(color: Brand.muted, fontSize: 13)),
+            const SizedBox(height: 16),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final c in Recipe.categories)
+                    ActionChip(
+                      label: Text(c),
+                      backgroundColor: Brand.wash,
+                      side: BorderSide(color: Brand.rule),
+                      labelStyle: TextStyle(color: Brand.ink, fontSize: 13),
+                      onPressed: () => Navigator.pop(ctx, c),
+                    ),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 6),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, ''),
+              child: Text('Decide later',
+                  style: TextStyle(color: Brand.muted)),
+            ),
+          ]),
+        ),
+      ),
+    );
+
+/// Scan a recipe: choose a course → photograph a card/cookbook page → Gemini
+/// reads it → opens the editor pre-filled.
 Future<void> _scanARecipe(BuildContext context) async {
+  final category = await _askCategory(context);
+  if (category == null || !context.mounted) return; // cancelled
   bool camera = false;
   if (!isDesktop) {
     final src = await showModalBottomSheet<ImageSource>(
@@ -176,6 +230,8 @@ Future<void> _scanARecipe(BuildContext context) async {
 
   nav.pop(); // always close the progress dialog exactly once
   if (recipe != null) {
+    // The person who took the photo already said where it goes.
+    if (category.isNotEmpty) recipe.category = category;
     nav.push(MaterialPageRoute(builder: (_) => CreateRecipeScreen(edit: recipe)));
   } else {
     messenger.showSnackBar(SnackBar(content: Text(error ?? 'Scan failed')));
