@@ -1,6 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- image_picker: taking a photo of your dish -->
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Required by the AI features: recipe scan, look-up, link import and
+         nutrition. Flutter's template declares INTERNET only in the debug and
+         profile manifests, so it is present under `flutter run` and ABSENT
+         from every release build — which made all four features fail
+         instantly with "couldn't reach the recipe service" on a phone with
+         perfectly good wi-fi. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="Soufflé"
