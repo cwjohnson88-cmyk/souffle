@@ -24,6 +24,70 @@ String get _apiKey => store.aiKey.isNotEmpty ? store.aiKey : _kBuildKey;
 bool get aiAvailable => _apiKey.isNotEmpty;
 const String _kModel = 'gemini-2.5-flash';
 
+/// Tried in order. The flagship model periodically answers 503 "this model is
+/// currently experiencing high demand" — and takes the best part of a minute
+/// to say it, so from inside the app an overloaded Google is indistinguishable
+/// from a dead connection. The lighter model is rarely busy at the same
+/// moment, and a slightly plainer reading of the card beats no reading at all.
+const List<String> _kFallbackModels = ['gemini-2.5-flash-lite'];
+
+/// POST a generateContent body, riding out a busy service.
+///
+/// Attempts stop at [_kDeadline] however many models are left: someone holding
+/// a phone over a recipe card will not wait five minutes to find out it
+/// failed. Returns the last response received; throws only if no attempt ever
+/// came back.
+const Duration _kAttemptTimeout = Duration(seconds: 45);
+const Duration _kDeadline = Duration(seconds: 110);
+
+/// Trace to `adb logcat -s flutter`. The user-facing messages are deliberately
+/// gentle, which leaves no way to tell an overloaded Google from a dead
+/// connection — these lines are that way.
+// ignore: avoid_print
+void _log(String m) => print('[ai] $m');
+
+Future<http.Response> _postToGemini(String body, {bool image = false}) async {
+  final start = DateTime.now();
+  http.Response? last;
+  Object? lastThrow;
+  for (final model in [_kModel, ..._kFallbackModels]) {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      if (DateTime.now().difference(start) > _kDeadline) break;
+      final uri = Uri.parse('https://generativelanguage.googleapis.com/'
+          'v1beta/models/$model:generateContent');
+      final t0 = DateTime.now();
+      try {
+        final res = await http
+            .post(uri,
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-goog-api-key': _apiKey
+                },
+                body: body)
+            .timeout(_kAttemptTimeout);
+        final ms = DateTime.now().difference(t0).inMilliseconds;
+        // Noisy on purpose: `adb logcat -s flutter` is the only window into
+        // why a scan failed, and the user-facing message is deliberately vague.
+        _log('$model#$attempt img=$image body=${body.length}B '
+            '-> ${res.statusCode} in ${ms}ms');
+        if (res.statusCode < 500) return res;
+        _log(res.body.substring(0, res.body.length.clamp(0, 300)));
+        last = res;
+      } catch (e) {
+        _log('$model#$attempt threw after '
+            '${DateTime.now().difference(t0).inMilliseconds}ms: $e');
+        lastThrow = e;
+      }
+      // A busy model stays busy for a moment; a beat before retrying is worth
+      // more than hammering it.
+      await Future<void>.delayed(const Duration(seconds: 2));
+    }
+  }
+  if (last != null) return last;
+  throw lastThrow ?? Exception('no response');
+}
+
+
 /// Turn an HTTP failure into something the user can act on. Every non-200 used
 /// to read "busy, try again" — so an exhausted daily quota looked identical to
 /// a transient blip and the user retried forever.
@@ -37,7 +101,10 @@ AiException _httpError(int code) {
     return AiException('AI features are unavailable on this build.');
   }
   if (code >= 500) {
-    return AiException('The AI service is having trouble. Try again shortly.');
+    // 503 is by far the common one: Google's model is busy, not the user's
+    // phone. Saying so stops them checking a connection that is fine.
+    return AiException("Google's AI is busy right now — we tried a few times. "
+        'Give it a minute and scan again.');
   }
   return AiException('The AI service refused that request ($code).');
 }
@@ -229,8 +296,6 @@ Future<Map<String, num>> estimateNutrition(Recipe r) async {
         "AI features need a key. Add one in More > AI features — it takes a "
         "minute and Google's free tier is enough for normal use.");
   }
-  final uri = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/$_kModel:generateContent');
   final body = jsonEncode({
     'contents': [
       {
@@ -275,9 +340,7 @@ Future<Map<String, num>> estimateNutrition(Recipe r) async {
 
   http.Response res;
   try {
-    res = await http
-        .post(uri, headers: {'Content-Type': 'application/json', 'x-goog-api-key': _apiKey}, body: body)
-        .timeout(const Duration(seconds: 45));
+    res = await _postToGemini(body);
   } catch (e) {
     throw AiException('Couldn\'t reach the service. Check your connection.');
   }
@@ -307,7 +370,6 @@ Future<Recipe> _requestRecipe({
   required String user,
   required String onError,
   double temperature = 0.4,
-  int thinkingBudget = 0,
   String? imageB64,
   String? imageMime,
 }) async {
@@ -316,8 +378,6 @@ Future<Recipe> _requestRecipe({
         "AI features need a key. Add one in More > AI features — it takes a "
         "minute and Google's free tier is enough for normal use.");
   }
-  final uri = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/$_kModel:generateContent');
   final body = jsonEncode({
     'contents': [
       {
@@ -338,21 +398,21 @@ Future<Recipe> _requestRecipe({
     'generationConfig': {
       'responseMimeType': 'application/json',
       'responseSchema': _recipeSchema,
-      // Reading a photograph is the one path worth paying to think about: with
-      // no budget the model produced a plausible generic recipe instead of the
-      // card in front of it. Thinking is charged against maxOutputTokens on
-      // 2.5-flash, so the ceiling is raised to match.
-      'thinkingConfig': {'thinkingBudget': thinkingBudget},
-      'maxOutputTokens': 8000 + thinkingBudget,
+      // Thinking stays OFF. It was tried at 3000 to improve transcription —
+      // the model had misread 280 g of flour as 200 — and every scan then
+      // failed with a 5xx from the service, twice out of two. A feature that
+      // works and occasionally misreads a digit beats one that reliably does
+      // not run. The prompt carries the accuracy instruction instead; do not
+      // re-add a budget without testing a real scan end to end.
+      'thinkingConfig': {'thinkingBudget': 0},
+      'maxOutputTokens': 8000,
       'temperature': temperature,
     },
   });
 
   http.Response res;
   try {
-    res = await http
-        .post(uri, headers: {'Content-Type': 'application/json', 'x-goog-api-key': _apiKey}, body: body)
-        .timeout(const Duration(seconds: 60));
+    res = await _postToGemini(body, image: imageB64 != null);
   } catch (e) {
     throw AiException('Couldn\'t reach the recipe service. Check your '
         'connection and try again.');
