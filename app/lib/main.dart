@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'brand.dart';
+import 'pro_service.dart';
 import 'repo.dart';
 import 'store.dart';
 import 'ui/home_screen.dart';
@@ -14,6 +16,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Repo.I.load();
   await store.load();
+  // Reconcile with Play in the background — cached entitlement already showed
+  // the right state, so startup never waits on the network.
+  unawaited(proService.init());
   runApp(const SouffleApp());
 }
 

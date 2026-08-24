@@ -19,6 +19,7 @@ dependencies:
   pdf: ^3.11.1
   wakelock_plus: ^1.2.8
   file_picker: ^8.1.2
+  in_app_purchase: ^3.3.0
 
 dev_dependencies:
   flutter_test:
