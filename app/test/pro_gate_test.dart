@@ -36,6 +36,14 @@ void main() {
       expect(store.proSource, ProSource.license);
     });
 
+    test('a desktop licence remembers its activation instance', () async {
+      store.grantPro(
+          const Entitlement.license('KEY-123', instanceId: 'inst_9'));
+      await store.load();
+      expect(store.proSource, ProSource.license);
+      expect(store.entitlement.instanceId, 'inst_9');
+    });
+
     test('clearing Pro returns to free', () {
       store.grantPro(const Entitlement.play());
       expect(store.isPro, isTrue);

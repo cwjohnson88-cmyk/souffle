@@ -33,6 +33,7 @@ class Store extends ChangeNotifier {
   static const _kAiKey = 'ai_key';
   static const _kProSource = 'pro_source';
   static const _kProLicense = 'pro_license_key';
+  static const _kProInstance = 'pro_instance';
   static const _kProSince = 'pro_since';
 
   /// Build-time Pro, for development and screenshots: `--dart-define=PRO=true`.
@@ -186,7 +187,8 @@ class Store extends ChangeNotifier {
         final k = _p.getString(_kProLicense);
         _ent = k == null
             ? const Entitlement.free()
-            : Entitlement.license(k, since: _proSince());
+            : Entitlement.license(k,
+                instanceId: _p.getString(_kProInstance), since: _proSince());
       default:
         _ent = const Entitlement.free();
     }
@@ -214,6 +216,11 @@ class Store extends ChangeNotifier {
     } else {
       _p.remove(_kProLicense);
     }
+    if (e.instanceId != null) {
+      _p.setString(_kProInstance, e.instanceId!);
+    } else {
+      _p.remove(_kProInstance);
+    }
     _p.setInt(_kProSince, (e.since ?? DateTime.now()).millisecondsSinceEpoch);
     notifyListeners();
   }
@@ -223,6 +230,7 @@ class Store extends ChangeNotifier {
     _ent = const Entitlement.free();
     _p.remove(_kProSource);
     _p.remove(_kProLicense);
+    _p.remove(_kProInstance);
     _p.remove(_kProSince);
     notifyListeners();
   }

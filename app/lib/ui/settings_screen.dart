@@ -4,6 +4,8 @@ import '../ai_service.dart';
 import '../brand.dart';
 import '../entitlement.dart';
 import '../export_service.dart';
+import '../image_pick.dart' show isDesktop;
+import '../pro_service.dart';
 import '../store.dart';
 import 'pro_sheet.dart';
 import 'bookings_screen.dart';
@@ -79,6 +81,18 @@ class MoreScreen extends StatelessWidget {
                     : 'Needed for look-up, scan & import',
                 () => _aiKeySheet(context)),
             const SizedBox(height: 26),
+            // Desktop Pro is a one-time licence tied to this machine; let the
+            // owner free the seat to move it to another computer.
+            if (isDesktop && store.proSource == ProSource.license) ...[
+              const SectionLabel('Pro licence'),
+              _tile(
+                  context,
+                  Icons.workspace_premium_outlined,
+                  'Licence — active',
+                  'Deactivate to move Pro to another computer',
+                  () => _deactivateLicence(context)),
+              const SizedBox(height: 26),
+            ],
             const SectionLabel('Kitchen tools'),
             _tile(context, Icons.straighten, 'Unit converter',
                 'Cups, grams, ounces, °F/°C, gas mark',
@@ -219,6 +233,30 @@ class MoreScreen extends StatelessWidget {
         },
         trailing: locked(feature) ? const ProBadge() : null,
       );
+
+  /// Release this machine's desktop licence seat, after confirming. Re-entering
+  /// the key on another computer reactivates it there.
+  Future<void> _deactivateLicence(BuildContext context) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Brand.paper,
+        title: const Text('Deactivate Pro on this computer?'),
+        content: const Text(
+            'This frees your licence so you can use it on another computer. '
+            'Enter the same key there to reactivate.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text('Deactivate', style: TextStyle(color: Brand.chili))),
+        ],
+      ),
+    );
+    if (yes == true) await proService.deactivateLicense();
+  }
 
   /// Let this install use its own AI key. Deliberately never bundled with the
   /// app — a key compiled into the binary is extractable by anyone who has a

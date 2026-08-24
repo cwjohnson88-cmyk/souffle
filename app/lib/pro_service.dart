@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io' show Platform;
 
+import 'package:http/http.dart' as http;
 import 'package:in_app_purchase/in_app_purchase.dart';
 
 import 'entitlement.dart';
 import 'store.dart';
+
+const String _kLsBase = 'https://api.lemonsqueezy.com/v1/licenses';
 
 /// Outcome of a purchase attempt, so the paywall can respond precisely instead
 /// of guessing.
@@ -119,9 +123,65 @@ class ProService {
         Future.value(PurchaseOutcome.unavailable);
   }
 
-  /// Desktop: activate a Lemon Squeezy licence key. Filled in at Step 4.
-  Future<LicenseResult> activateLicense(String key) async =>
-      const LicenseResult(false, 'Desktop licensing is not switched on yet.');
+  // ------------------------------------------------------ desktop licence
+
+  /// Activate a Lemon Squeezy licence key on this machine, then cache it so Pro
+  /// works offline thereafter. The LS licence endpoints are keyed by the licence
+  /// itself, so there is no secret to ship. Once activated we grant immediately;
+  /// re-validation is deliberately NOT run on every launch — a paying user must
+  /// never lose access to a transient network blip or a false negative.
+  Future<LicenseResult> activateLicense(String key) async {
+    key = key.trim();
+    if (key.isEmpty) return const LicenseResult(false, 'Enter your licence key.');
+    Map<String, dynamic> data;
+    try {
+      final res = await http
+          .post(Uri.parse('$_kLsBase/activate'),
+              headers: {'Accept': 'application/json'},
+              body: {'license_key': key, 'instance_name': _instanceName()})
+          .timeout(const Duration(seconds: 20));
+      data = jsonDecode(res.body) as Map<String, dynamic>;
+    } catch (_) {
+      return const LicenseResult(
+          false, "Couldn't reach the licence server. Check your connection.");
+    }
+    if (data['activated'] != true) {
+      // LS returns a human message here — "activation limit reached", "license
+      // key not found", "license key has been disabled" — so pass it straight
+      // through rather than inventing one.
+      final err = data['error'] as String?;
+      return LicenseResult(false, err ?? 'That key could not be activated.');
+    }
+    final instanceId = (data['instance'] as Map?)?['id'] as String?;
+    store.grantPro(Entitlement.license(key, instanceId: instanceId));
+    return const LicenseResult(true);
+  }
+
+  /// Release this machine's seat — for moving the licence to another computer —
+  /// then drop Pro locally. Best-effort: even if the server call fails we still
+  /// clear locally so the user is not stuck.
+  Future<void> deactivateLicense() async {
+    final e = store.entitlement;
+    final key = e.licenseKey;
+    final inst = e.instanceId;
+    if (key != null && inst != null) {
+      try {
+        await http.post(Uri.parse('$_kLsBase/deactivate'),
+            headers: {'Accept': 'application/json'},
+            body: {'license_key': key, 'instance_id': inst}).timeout(
+            const Duration(seconds: 15));
+      } catch (_) {/* clear locally regardless */}
+    }
+    store.clearPro();
+  }
+
+  String _instanceName() {
+    try {
+      return Platform.localHostname;
+    } catch (_) {
+      return 'desktop';
+    }
+  }
 }
 
 final proService = ProService.instance;

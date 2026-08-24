@@ -10,15 +10,17 @@ enum ProSource { none, devOverride, play, license }
 class Entitlement {
   final ProSource source;
   final String? licenseKey; // desktop licence key, when that is the source
+  final String? instanceId; // this machine's activation id, for deactivation
   final DateTime? since;
 
   bool get isPro => source != ProSource.none;
 
-  const Entitlement._(this.source, this.licenseKey, this.since);
-  const Entitlement.free() : this._(ProSource.none, null, null);
-  const Entitlement.play({DateTime? since}) : this._(ProSource.play, null, since);
-  const Entitlement.license(String key, {DateTime? since})
-      : this._(ProSource.license, key, since);
+  const Entitlement._(this.source, this.licenseKey, this.instanceId, this.since);
+  const Entitlement.free() : this._(ProSource.none, null, null, null);
+  const Entitlement.play({DateTime? since})
+      : this._(ProSource.play, null, null, since);
+  const Entitlement.license(String key, {String? instanceId, DateTime? since})
+      : this._(ProSource.license, key, instanceId, since);
 }
 
 /// Every capability that can sit behind the Pro gate — a shared vocabulary for
