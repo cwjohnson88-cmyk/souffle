@@ -7,8 +7,8 @@
 // that ignores the schema.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:tastebook/ai_service.dart';
-import 'package:tastebook/store.dart';
+import 'package:souffle/ai_service.dart';
+import 'package:souffle/store.dart';
 
 void main() {
   setUp(() async {

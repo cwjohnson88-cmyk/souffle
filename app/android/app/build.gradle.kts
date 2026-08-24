@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.practicalpath.tastebook"
+    namespace = "com.practicalpath.souffle"
     compileSdk = maxOf(flutter.compileSdkVersion, 36) // file_picker's lifecycle dep needs 36
     ndkVersion = flutter.ndkVersion
 
@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.practicalpath.tastebook"
+        applicationId = "com.practicalpath.souffle"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = maxOf(flutter.minSdkVersion, 23) // Android 6.0+ (file_picker needs it); ~99% of devices
