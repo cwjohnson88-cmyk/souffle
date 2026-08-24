@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../brand.dart';
+import '../entitlement.dart';
 import '../export_service.dart';
 import '../format.dart';
 import '../models.dart';
 import '../store.dart';
 import 'bookings_screen.dart';
 import 'menus_screen.dart';
+import 'pro_sheet.dart';
 import 'recipe_picker.dart';
 import 'recipe_screen.dart';
 import 'widgets.dart';
@@ -15,6 +17,30 @@ import 'widgets.dart';
 String _money(double v) => money(v);
 String _num(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+
+/// The Catering tab. Catering is Soufflé's Pro core, so a free user sees a
+/// locked upsell in its place; a Pro user gets the real thing. Wrapped in a
+/// store listener so it flips the instant Pro is granted, with no restart.
+class CateringTab extends StatelessWidget {
+  const CateringTab({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: store,
+        builder: (_, _) => locked(Feature.catering)
+            ? const ProLockScreen(
+                feature: Feature.catering,
+                title: 'Catering',
+                headline: 'Run your catering business.',
+                bullets: [
+                  'Events with menus scaled to the guest count',
+                  'Clients, diets and allergy records',
+                  'Proposals, invoices and run sheets as PDFs',
+                  'Costs, overhead and the pricing math',
+                ],
+              )
+            : const EventsScreen(),
+      );
+}
 
 /// Catering — the user's events / banquets / big jobs.
 class EventsScreen extends StatelessWidget {

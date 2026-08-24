@@ -79,7 +79,7 @@ class _HomeShellState extends State<HomeShell> {
       HomeScreen(onNavigate: _go),
       const RecipesScreen(),
       const PlanScreen(),
-      const EventsScreen(),
+      const CateringTab(),
       const MoreScreen(),
     ];
     final desktop =

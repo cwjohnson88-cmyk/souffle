@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../brand.dart';
 import '../models.dart';
+import '../entitlement.dart';
 import '../store.dart';
+import 'pro_sheet.dart';
 import 'widgets.dart';
 
 /// Recipe books — the user's collections. Tap one to see its recipes.
@@ -237,6 +239,8 @@ class CollectionDetailScreen extends StatelessWidget {
   /// Bulk-add every recipe in the book to a catering event's menu.
   Future<void> _addAllToEvent(
       BuildContext context, List<Recipe> recipes, Collection book) async {
+    if (!await ensurePro(context, Feature.catering)) return;
+    if (!context.mounted) return;
     if (store.events.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('No events yet — create one in the Catering tab')));

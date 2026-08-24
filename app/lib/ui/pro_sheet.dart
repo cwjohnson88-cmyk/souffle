@@ -45,6 +45,86 @@ Future<void> showProSheet(BuildContext context, {Feature? feature}) {
   );
 }
 
+/// Shown in place of a whole Pro area for a free user — a visible-but-locked
+/// tab. It explains the value and offers the unlock rather than hiding the tab,
+/// so a free user can see what Pro is before deciding.
+class ProLockScreen extends StatelessWidget {
+  final Feature feature;
+  final String title;
+  final String headline;
+  final List<String> bullets;
+  const ProLockScreen({
+    super.key,
+    required this.feature,
+    required this.title,
+    required this.headline,
+    required this.bullets,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        centerTitle: false,
+        title: Text(title,
+            style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 24)),
+      ),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const ProBadge(),
+              const SizedBox(height: 16),
+              Text(headline,
+                  style: TextStyle(
+                      fontFamily: Brand.displayFace,
+                      fontSize: 28,
+                      color: Brand.ink,
+                      height: 1.1)),
+              const SizedBox(height: 10),
+              Text('A one-time unlock, no subscription.',
+                  style: TextStyle(color: Brand.muted, height: 1.5)),
+              const SizedBox(height: 22),
+              for (final b in bullets)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3, right: 12),
+                          child: Icon(Icons.check_circle,
+                              size: 18, color: Brand.leaf),
+                        ),
+                        Expanded(
+                            child: Text(b,
+                                style: TextStyle(
+                                    color: Brand.inkSoft, height: 1.4))),
+                      ]),
+                ),
+              const SizedBox(height: 26),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: Brand.leafFill,
+                      foregroundColor: Brand.onFill(Brand.leafFill),
+                      padding: const EdgeInsets.symmetric(vertical: 15)),
+                  onPressed: () => showProSheet(context, feature: feature),
+                  child: const Text('Unlock Pro'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 const Map<Feature, String> _featureLabel = {
   Feature.priceBook: 'The price book',
   Feature.inventory: 'Inventory',

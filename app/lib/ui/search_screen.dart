@@ -89,8 +89,11 @@ class _SearchScreenState extends State<SearchScreen> {
         builder: (context, _) {
           final tags = store.allTags;
           final q = _ctrl.text.trim();
-          // Events only match a typed query (they have no tags).
-          final events = (q.isNotEmpty && _tag == null) ? _matchEvents(q) : const <CateringEvent>[];
+          // Events only match a typed query (they have no tags), and only for a
+          // Pro install — catering is behind the gate.
+          final events = (store.isPro && q.isNotEmpty && _tag == null)
+              ? _matchEvents(q)
+              : const <CateringEvent>[];
           final recipes = _recipes;
           final idle = q.isEmpty && _tag == null;
           return Column(children: [

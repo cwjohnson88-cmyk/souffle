@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../brand.dart';
+import '../entitlement.dart';
 import '../format.dart';
 import '../models.dart';
 import '../store.dart';
 import 'widgets.dart';
+import 'pro_sheet.dart';
 import 'recipe_screen.dart';
 import 'events_screen.dart';
 import 'collections_screen.dart';
@@ -45,8 +47,13 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 22),
             _thisWeek(context),
             const SizedBox(height: 22),
-            _upcomingEvents(context),
-            const SizedBox(height: 22),
+            // Catering is Pro — a free user has no events, so the home glance
+            // is hidden rather than shown empty. The Catering tab does the
+            // upselling.
+            if (store.isPro) ...[
+              _upcomingEvents(context),
+              const SizedBox(height: 22),
+            ],
             _shortcuts(context),
           ],
         ),
@@ -65,6 +72,8 @@ class HomeScreen extends StatelessWidget {
           child: _action(
               context, Icons.celebration_outlined, 'New event', Brand.wordGold,
               () async {
+            if (!await ensurePro(context, Feature.catering)) return;
+            if (!context.mounted) return;
             final e = store.newEvent();
             final ok = await showEventEdit(context, e, isNew: true);
             if (ok == true && context.mounted) {

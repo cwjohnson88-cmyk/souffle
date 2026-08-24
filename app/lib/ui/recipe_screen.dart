@@ -8,7 +8,9 @@ import '../format.dart';
 import '../image_pick.dart';
 import '../models.dart';
 import '../quantity.dart';
+import '../entitlement.dart';
 import '../store.dart';
+import 'pro_sheet.dart';
 import '../share_recipe.dart';
 import 'costing_screen.dart';
 import 'widgets.dart';
@@ -976,6 +978,8 @@ Future<void> _addToPlan(BuildContext context, Recipe r) async {
 
 /// Add this recipe as a dish on a catering event's menu (pick event → course).
 Future<void> _addToEvent(BuildContext context, Recipe r) async {
+  if (!await ensurePro(context, Feature.catering)) return;
+  if (!context.mounted) return;
   HapticFeedback.selectionClick();
   if (store.events.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(

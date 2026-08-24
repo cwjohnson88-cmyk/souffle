@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:souffle/entitlement.dart';
 import 'package:souffle/store.dart';
+import 'package:souffle/ui/events_screen.dart';
 import 'package:souffle/ui/pro_sheet.dart';
 
 void main() {
@@ -74,6 +75,22 @@ void main() {
       await t.pumpAndSettle();
       expect(allowed, isTrue);
       expect(find.text('Maybe later'), findsNothing);
+    });
+  });
+
+  group('the Catering tab', () {
+    testWidgets('is locked for free and live once Pro is granted', (t) async {
+      await t.pumpWidget(const MaterialApp(home: CateringTab()));
+      await t.pumpAndSettle();
+      // Free: the upsell stands in for the real screen.
+      expect(find.text('Run your catering business.'), findsOneWidget);
+      expect(find.byType(EventsScreen), findsNothing);
+
+      store.grantPro(const Entitlement.license('KEY-123'));
+      await t.pumpAndSettle();
+      // Pro: the real screen, no upsell — no restart needed.
+      expect(find.text('Run your catering business.'), findsNothing);
+      expect(find.byType(EventsScreen), findsOneWidget);
     });
   });
 }

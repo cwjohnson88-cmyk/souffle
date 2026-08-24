@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../ai_service.dart';
 import '../brand.dart';
+import '../entitlement.dart';
 import '../export_service.dart';
 import '../store.dart';
+import 'pro_sheet.dart';
 import 'bookings_screen.dart';
 import 'business_screen.dart';
 import 'clients_screen.dart';
@@ -48,30 +50,24 @@ class MoreScreen extends StatelessWidget {
                     builder: (_) => const ProductsScreen()))),
             const SizedBox(height: 26),
             const SectionLabel('Catering & business'),
-            _tile(context, Icons.badge_outlined, 'Clients',
+            _proTile(context, Icons.badge_outlined, 'Clients',
                 'Contacts, diets & booking history',
-                () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const ClientsScreen()))),
-            _tile(context, Icons.calendar_month_outlined, 'Booking calendar',
+                Feature.clients, () => const ClientsScreen()),
+            _proTile(context, Icons.calendar_month_outlined, 'Booking calendar',
                 'Every event by date, with deposit reminders',
-                () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const BookingsScreen()))),
-            _tile(context, Icons.calculate_outlined, 'Business & Overhead',
+                Feature.bookings, () => const BookingsScreen()),
+            _proTile(context, Icons.calculate_outlined, 'Business & Overhead',
                 'Costs, overhead & the pricing math',
-                () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const BusinessScreen()))),
-            _tile(context, Icons.menu_book_outlined, 'Menus',
+                Feature.business, () => const BusinessScreen()),
+            _proTile(context, Icons.menu_book_outlined, 'Menus',
                 'Tasting, prix-fixe & seasonal menus',
-                () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const MenusScreen()))),
-            _tile(context, Icons.sell_outlined, 'Ingredient Price Book',
+                Feature.menus, () => const MenusScreen()),
+            _proTile(context, Icons.sell_outlined, 'Ingredient Price Book',
                 'Track what you pay, keep costs current',
-                () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const PriceBookScreen()))),
-            _tile(context, Icons.inventory_2_outlined, 'Inventory & par levels',
+                Feature.priceBook, () => const PriceBookScreen()),
+            _proTile(context, Icons.inventory_2_outlined, 'Inventory & par levels',
                 'On-hand stock with a reorder list',
-                () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const InventoryScreen()))),
+                Feature.inventory, () => const InventoryScreen()),
             const SizedBox(height: 26),
             const SectionLabel('AI features'),
             _tile(
@@ -184,7 +180,7 @@ class MoreScreen extends StatelessWidget {
   }
 
   Widget _tile(BuildContext context, IconData icon, String title, String sub,
-          VoidCallback onTap) =>
+          VoidCallback onTap, {Widget? trailing}) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 4),
         child: Material(
@@ -198,10 +194,30 @@ class MoreScreen extends StatelessWidget {
                 style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 16)),
             subtitle: Text(sub,
                 style: TextStyle(color: Brand.muted, fontSize: 12.5)),
-            trailing: Icon(Icons.chevron_right, color: Brand.muted),
+            trailing: trailing ?? Icon(Icons.chevron_right, color: Brand.muted),
             onTap: onTap,
           ),
         ),
+      );
+
+  /// A More tile behind the Pro gate. Free users see a PRO badge and the tap
+  /// opens the paywall; Pro users get the normal tile and navigation. The whole
+  /// screen is inside a store ListenableBuilder, so the badge clears the instant
+  /// Pro is granted.
+  Widget _proTile(BuildContext context, IconData icon, String title, String sub,
+          Feature feature, Widget Function() target) =>
+      _tile(
+        context,
+        icon,
+        title,
+        sub,
+        () async {
+          if (await ensurePro(context, feature) && context.mounted) {
+            Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => target()));
+          }
+        },
+        trailing: locked(feature) ? const ProBadge() : null,
       );
 
   /// Let this install use its own AI key. Deliberately never bundled with the
