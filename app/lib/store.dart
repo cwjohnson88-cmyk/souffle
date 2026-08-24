@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'entitlement.dart';
 import 'models.dart';
 import 'quantity.dart';
 
@@ -30,6 +31,13 @@ class Store extends ChangeNotifier {
   static const _kTextScale = 'text_scale';
   static const _kThemeMode = 'theme_mode';
   static const _kAiKey = 'ai_key';
+  static const _kProSource = 'pro_source';
+  static const _kProLicense = 'pro_license_key';
+  static const _kProSince = 'pro_since';
+
+  /// Build-time Pro, for development and screenshots: `--dart-define=PRO=true`.
+  /// Mirrors the [GEMINI_KEY] define — never set in a shipping build.
+  static const bool _kDevPro = bool.fromEnvironment('PRO');
 
   late SharedPreferences _p;
   double textScale = 1.0; // app-wide font scaling (1.0 = default)
@@ -66,6 +74,16 @@ class Store extends ChangeNotifier {
   /// This install's own AI key. Kept out of the binary so a copy of the
   /// app never carries someone else's credentials.
   String aiKey = '';
+
+  /// This install's Pro entitlement, resolved in [load]. The whole app reads
+  /// [isPro]; nothing reads this directly except the paywall.
+  Entitlement _ent = const Entitlement.free();
+
+  /// The one switch the app gates on. True with a build-time override, a Play
+  /// purchase, or a validated desktop licence.
+  bool get isPro => _kDevPro || _ent.isPro;
+  ProSource get proSource => _kDevPro ? ProSource.devOverride : _ent.source;
+  Entitlement get entitlement => _ent;
 
   /// Sections that failed to load (corrupt data). Surfaced in Settings so the
   /// user knows something was skipped instead of silently losing it.
@@ -153,7 +171,60 @@ class Store extends ChangeNotifier {
     textScale = _p.getDouble(_kTextScale) ?? 1.0;
     themeMode = _p.getInt(_kThemeMode) ?? 1;
     aiKey = _p.getString(_kAiKey) ?? '';
+    _section('pro', _loadPro);
     _section('photos', _loadPhotos);
+  }
+
+  /// Resolve the persisted entitlement. Play ownership is re-confirmed against
+  /// the store on launch once billing is wired (Step 3); a desktop licence is
+  /// trusted from cache so Pro survives offline.
+  void _loadPro() {
+    switch (_p.getString(_kProSource)) {
+      case 'play':
+        _ent = Entitlement.play(since: _proSince());
+      case 'license':
+        final k = _p.getString(_kProLicense);
+        _ent = k == null
+            ? const Entitlement.free()
+            : Entitlement.license(k, since: _proSince());
+      default:
+        _ent = const Entitlement.free();
+    }
+  }
+
+  DateTime? _proSince() {
+    final ms = _p.getInt(_kProSince);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  /// Record a Pro entitlement — from a Play purchase or restore, or a validated
+  /// desktop licence — and persist it. Every gated widget re-evaluates on the
+  /// notify, so a locked screen becomes live with no restart.
+  void grantPro(Entitlement e) {
+    _ent = e;
+    _p.setString(
+        _kProSource,
+        switch (e.source) {
+          ProSource.play => 'play',
+          ProSource.license => 'license',
+          _ => '',
+        });
+    if (e.licenseKey != null) {
+      _p.setString(_kProLicense, e.licenseKey!);
+    } else {
+      _p.remove(_kProLicense);
+    }
+    _p.setInt(_kProSince, (e.since ?? DateTime.now()).millisecondsSinceEpoch);
+    notifyListeners();
+  }
+
+  /// Drop the entitlement — a desktop deactivation, or testing.
+  void clearPro() {
+    _ent = const Entitlement.free();
+    _p.remove(_kProSource);
+    _p.remove(_kProLicense);
+    _p.remove(_kProSince);
+    notifyListeners();
   }
 
   void _loadPlan() {
