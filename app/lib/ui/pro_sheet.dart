@@ -62,63 +62,81 @@ class ProLockScreen extends StatelessWidget {
   });
 
   @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          centerTitle: false,
+          title: Text(title,
+              style:
+                  const TextStyle(fontFamily: Brand.displayFace, fontSize: 24)),
+        ),
+        body: ProLock(feature: feature, headline: headline, bullets: bullets),
+      );
+}
+
+/// The body of a locked area — no Scaffold, so it also drops straight into a
+/// tab that already has one (e.g. the Planner's "Bake days" sub-tab).
+class ProLock extends StatelessWidget {
+  final Feature feature;
+  final String headline;
+  final List<String> bullets;
+  const ProLock({
+    super.key,
+    required this.feature,
+    required this.headline,
+    required this.bullets,
+  });
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        centerTitle: false,
-        title: Text(title,
-            style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 24)),
-      ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const ProBadge(),
-              const SizedBox(height: 16),
-              Text(headline,
-                  style: TextStyle(
-                      fontFamily: Brand.displayFace,
-                      fontSize: 28,
-                      color: Brand.ink,
-                      height: 1.1)),
-              const SizedBox(height: 10),
-              Text('A one-time unlock, no subscription.',
-                  style: TextStyle(color: Brand.muted, height: 1.5)),
-              const SizedBox(height: 22),
-              for (final b in bullets)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 3, right: 12),
-                          child: Icon(Icons.check_circle,
-                              size: 18, color: Brand.leaf),
-                        ),
-                        Expanded(
-                            child: Text(b,
-                                style: TextStyle(
-                                    color: Brand.inkSoft, height: 1.4))),
-                      ]),
-                ),
-              const SizedBox(height: 26),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                      backgroundColor: Brand.leafFill,
-                      foregroundColor: Brand.onFill(Brand.leafFill),
-                      padding: const EdgeInsets.symmetric(vertical: 15)),
-                  onPressed: () => showProSheet(context, feature: feature),
-                  child: const Text('Unlock Pro'),
-                ),
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ProBadge(),
+            const SizedBox(height: 16),
+            Text(headline,
+                style: TextStyle(
+                    fontFamily: Brand.displayFace,
+                    fontSize: 28,
+                    color: Brand.ink,
+                    height: 1.1)),
+            const SizedBox(height: 10),
+            Text('A one-time unlock, no subscription.',
+                style: TextStyle(color: Brand.muted, height: 1.5)),
+            const SizedBox(height: 22),
+            for (final b in bullets)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3, right: 12),
+                        child: Icon(Icons.check_circle,
+                            size: 18, color: Brand.leaf),
+                      ),
+                      Expanded(
+                          child: Text(b,
+                              style: TextStyle(
+                                  color: Brand.inkSoft, height: 1.4))),
+                    ]),
               ),
-            ],
-          ),
+            const SizedBox(height: 26),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                    backgroundColor: Brand.leafFill,
+                    foregroundColor: Brand.onFill(Brand.leafFill),
+                    padding: const EdgeInsets.symmetric(vertical: 15)),
+                onPressed: () => showProSheet(context, feature: feature),
+                child: const Text('Unlock Pro'),
+              ),
+            ),
+          ],
         ),
       ),
     );
