@@ -44,6 +44,15 @@ void main() {
       expect(store.entitlement.instanceId, 'inst_9');
     });
 
+    // Guards against a feature silently dropping out of the gate (an omission
+    // from proFeatures un-gates it). Every business feature must be Pro.
+    test('every business feature stays behind the gate', () {
+      for (final f in Feature.values) {
+        expect(proFeatures.contains(f), isTrue, reason: '$f must be Pro');
+        expect(locked(f), isTrue, reason: '$f must be locked for a free user');
+      }
+    });
+
     test('clearing Pro returns to free', () {
       store.grantPro(const Entitlement.play());
       expect(store.isPro, isTrue);
@@ -100,5 +109,21 @@ void main() {
       expect(find.text('Run your catering business.'), findsNothing);
       expect(find.byType(EventsScreen), findsOneWidget);
     });
+  });
+
+  // costingEngine was the leak class found in the sibling app; assert Soufflé's
+  // costing feature routes to the paywall when free too.
+  testWidgets('the costing feature routes to the paywall when free', (t) async {
+    await t.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (c) => ElevatedButton(
+          onPressed: () => ensurePro(c, Feature.costingEngine),
+          child: const Text('cost'),
+        ),
+      ),
+    ));
+    await t.tap(find.text('cost'));
+    await t.pumpAndSettle();
+    expect(find.text('Maybe later'), findsOneWidget);
   });
 }

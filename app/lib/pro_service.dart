@@ -73,6 +73,9 @@ class ProService {
           if (p.pendingCompletePurchase) _iap.completePurchase(p);
           _finish(PurchaseOutcome.success);
         case PurchaseStatus.error:
+          // Complete it too, or Play re-delivers the failed purchase on every
+          // launch.
+          if (p.pendingCompletePurchase) _iap.completePurchase(p);
           _finish(PurchaseOutcome.error);
         case PurchaseStatus.canceled:
           _finish(PurchaseOutcome.cancelled);

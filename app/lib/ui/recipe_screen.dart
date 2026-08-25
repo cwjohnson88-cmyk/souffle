@@ -629,6 +629,8 @@ class _CostState extends State<_Cost> {
                   foregroundColor: Brand.leaf,
                   side: BorderSide(color: Brand.rule)),
               onPressed: () async {
+                if (!await ensurePro(context, Feature.costingEngine)) return;
+                if (!context.mounted) return;
                 await Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => CostingScreen(widget.r)));
                 if (mounted) setState(() {});
