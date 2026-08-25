@@ -157,6 +157,12 @@ const Map<Feature, String> _featureLabel = {
   Feature.wholesaleMenus: 'Wholesale menus',
 };
 
+// Sticker prices. The Play price is ultimately whatever the Play Console lists
+// (shown in the buyer's local currency); these strings are the USD anchors and
+// the desktop licence price sold through the site.
+const String _kPriceMobile = '\$24.99';
+const String _kPriceDesktop = '\$59';
+
 const List<String> _included = [
   'Track orders and events, scaled and costed',
   'Clients, inventory and the pricing math',
@@ -254,9 +260,10 @@ class _ProSheetState extends State<_ProSheet> {
                 ]),
               ),
             const SizedBox(height: 8),
-            // Price is still to be set (product decision), so the sheet names
-            // the model without a figure rather than inventing one.
-            Text('One-time purchase — price coming soon.',
+            Text(
+                isDesktop
+                    ? 'One-time — $_kPriceDesktop licence, yours forever.'
+                    : 'One-time — $_kPriceMobile, yours forever. No subscription.',
                 style: TextStyle(
                     fontFamily: Brand.textFace,
                     fontSize: 13,
