@@ -16,3 +16,12 @@
 # OS junk
 .DS_Store
 Thumbs.db
+
+# Signing secrets — never commit
+**/key.properties
+**/*.jks
+**/*.keystore
+app/android/local.properties
+
+# Visual-test failure dumps
+**/test/failures/

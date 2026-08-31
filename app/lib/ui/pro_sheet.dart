@@ -152,9 +152,6 @@ const Map<Feature, String> _featureLabel = {
   Feature.bookings: 'The booking calendar',
   Feature.business: 'Business & overhead',
   Feature.menus: 'Reusable menus',
-  Feature.orders: 'Orders',
-  Feature.production: 'Bake-day planning',
-  Feature.wholesaleMenus: 'Wholesale menus',
 };
 
 // Sticker prices. The Play price is ultimately whatever the Play Console lists

@@ -23,32 +23,23 @@ class Entitlement {
       : this._(ProSource.license, key, instanceId, since);
 }
 
-/// Every capability that can sit behind the Pro gate — a shared vocabulary for
-/// both apps. Naming a feature here does NOT gate it; an entry point has to ask,
-/// via [locked] or `ensurePro`. Keeping the whole free/Pro line in [proFeatures]
-/// below means moving a feature across it is a one-line change, not a hunt
-/// through the UI.
+/// Every capability that can sit behind the Pro gate. Naming a feature here
+/// does NOT gate it; an entry point has to ask, via [locked] or `ensurePro`.
+/// Bakery tools (orders, bake days, wholesale menus) live in Cupcake, not here.
 enum Feature {
-  // shared operational tools
   priceBook,
   inventory,
   costingEngine,
-  // Soufflé — catering & private-chef business
   catering,
   clients,
   bookings,
   business,
   menus,
-  // Cupcake — bakery business
-  orders,
-  production,
-  wholesaleMenus,
 }
 
 /// The business layer — the part a person earns with. The lightweight
 /// per-recipe "cost & suggested price" in the recipe detail is deliberately NOT
-/// here: a hobby baker can still price a single cake without paying. Everything
-/// that exists to RUN a business is.
+/// here: a home cook can still price a single dish without paying.
 const Set<Feature> proFeatures = {
   Feature.priceBook,
   Feature.inventory,
@@ -58,9 +49,6 @@ const Set<Feature> proFeatures = {
   Feature.bookings,
   Feature.business,
   Feature.menus,
-  Feature.orders,
-  Feature.production,
-  Feature.wholesaleMenus,
 };
 
 /// True when [f] needs Pro and this install does not have it. Read this at every

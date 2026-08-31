@@ -18,7 +18,7 @@ void main() {
     test('a fresh install is free', () {
       expect(store.isPro, isFalse);
       expect(locked(Feature.catering), isTrue);
-      expect(locked(Feature.orders), isTrue);
+      expect(locked(Feature.clients), isTrue);
     });
 
     test('granting Pro unlocks every gated feature', () {
